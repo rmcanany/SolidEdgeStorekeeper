@@ -11,9 +11,11 @@
 @[Francesco Arfilli], @TeeVar, @Seva
 
 **Beta Testing, Bug Reports, and Helpful Feedback**  
-@SeanCresswell, @[Francesco Arfilli], @arekkul, @[Imre Szucs], @64Pacific, @Seva, @hawcad, @rob.wolbrink7456, @pedja, @TeeVar, @jpoat-seesai
+@SeanCresswell, @[Francesco Arfilli], @arekkul, @[Imre Szucs], @64Pacific, @Seva, @hawcad, @rob.wolbrink7456, @pedja, @TeeVar, @jpoat-seesai, @MaxHeuwekemeijer
 
 *Feedback from users*
+
+> We build maritime mooring systems.  We are quite happy with this tool, it makes adding fasteners way easier and faster. 
 
 > OMG .....love your work buddy!
 

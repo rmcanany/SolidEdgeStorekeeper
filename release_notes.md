@@ -13,6 +13,13 @@ Please note, the program has been used on thousands of our files, but none of yo
 
 Feel free to report bugs and/or ideas for improvement on the [<ins>**Solid Edge Forum**</ins>](https://community.sw.siemens.com/s/topic/0TO4O000000MihiWAC/solid-edge) or [<ins>**GitHub**</ins>](https://github.com/rmcanany/SolidEdgeStorekeeper/issues).
 
+## V2026.2
+
+### Other
+
+- Fixed some typos in Fastener Stack component paths for the SE2019 dataset.  (Thank you **@MaxHeuwekemeijer!**)
+
+ 
 ## V2026.1
 
 We'll get right to the updates, but first some exciting news -- Storekeeper has a new **Contributor!**  Our very own **@Seva** added a new part family -- ASME Pipe Flanges.  Can't wait for you to see his handiwork!

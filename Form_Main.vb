@@ -7,7 +7,7 @@ Imports Microsoft.WindowsAPICodePack.Dialogs
 
 Public Class Form_Main
 
-    Private Property Version As String = "2026.1"
+    Private Property Version As String = "2026.2"
     Public Property PreviewVersion As String = ""  ' Empty string if not a preview
 
     Private Property SearchingTVFilename As Boolean = False

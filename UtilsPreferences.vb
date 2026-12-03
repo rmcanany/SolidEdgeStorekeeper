@@ -567,13 +567,6 @@ Public Class UtilsPreferences
                 BareFilename = $"{ComponentType}{DataVersion}"
 
                 Select Case BareFilename
-                    'Case "FlatWasherSE2019"
-                    '    SearchPathList.Add("Solid_Edge_Storekeeper\ISO_DIN_WASHERS\ISO_7089_-_Plain_washers_-_Normal_series")
-                    'Case "LockWasherSE2019"
-                    '    SearchPathList.Add("Solid_Edge_Storekeeper\ISO_DIN_WASHERS\DIN_127_-_Spring_washers")
-                    'Case "NutSE2019"
-                    '    SearchPathList.Add("Solid_Edge_Storekeeper\ISO_DIN_NUTS\Hexagonal\ISO_4032_-_Hexagon_regular_nuts")
-                    '    SearchPathList.Add("Solid_Edge_Storekeeper\ISO_DIN_NUTS\Hexagonal\ISO_8673_-_Hexagon_regular_nuts_-_fine_pitch")
 
                     Case "FlatWasherSE2019"
                         SearchPathList.Add("Solid_Edge_Storekeeper\ISO_DIN_-_WASHERS\ISO_7089_-_Plain_washers_-_Normal_series")
