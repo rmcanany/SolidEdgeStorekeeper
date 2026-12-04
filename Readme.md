@@ -11,7 +11,7 @@
 @[Francesco Arfilli], @TeeVar, @Seva
 
 **Beta Testing, Bug Reports, and Helpful Feedback**  
-@SeanCresswell, @[Francesco Arfilli], @arekkul, @[Imre Szucs], @64Pacific, @Seva, @hawcad, @rob.wolbrink7456, @pedja, @TeeVar, @jpoat-seesai, @MaxHeuwekemeijer
+@SeanCresswell, @[Francesco Arfilli], @arekkul, @[Imre Szucs], @64Pacific, @Seva, @hawcad, @rob.wolbrink7456, @pedja, @TeeVar, @jpoat-seesai, @MaxHeuwekemeijer, @THofmaAMS
 
 *Feedback from users*
 

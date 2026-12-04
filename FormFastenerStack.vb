@@ -967,6 +967,11 @@ Public Class FormFastenerStack
             ErrorMessages.Add("Fastener thread description not found")
         End If
 
+        Dim DefaultExtension As String = ""
+        Dim FastenerTemplateName As String = FMain.GetTemplateNameFormula(ErrorLogger)
+        If Not FastenerTemplateName.Trim = "" Then
+            DefaultExtension = IO.Path.GetExtension(FastenerTemplateName).ToLower
+        End If
 
         ' ###### FLAT WASHER FILENAME ######
 
@@ -974,6 +979,8 @@ Public Class FormFastenerStack
         Me.TreeviewFlatWasherFullPath = ""
 
         For Each FlatWasherSearchPath As String In Me.FlatWasherSearchPaths
+
+            If DefaultExtension = "" Then Exit For
 
             Dim FlatWasherFullPath As String = FlatWasherSearchPath
 
@@ -990,8 +997,7 @@ Public Class FormFastenerStack
                 FlatWasherFullPath = $"{FlatWasherFullPath}\{MatchingNode.Name}"
                 Me.TreeviewFlatWasherFullPath = FlatWasherFullPath
                 FMain.SelectedNodeFullPath = FlatWasherFullPath
-                Dim DefaultExtension As String = IO.Path.GetExtension(FMain.GetTemplateNameFormula(ErrorLogger))
-                Me.FlatWasherFilename = FMain.GetFilenameFromPropsFormula(DefaultExtension:=DefaultExtension, ErrorLogger)
+                Me.FlatWasherFilename = FMain.GetFilenameFromPropsFormula(DefaultExtension, ErrorLogger)
                 Exit For
             End If
 
@@ -1004,6 +1010,8 @@ Public Class FormFastenerStack
         Me.TreeviewLockwasherFullPath = ""
 
         For Each LockWasherSearchPath As String In Me.LockWasherSearchPaths
+
+            If DefaultExtension = "" Then Exit For
 
             Dim LockWasherFullPath As String = LockWasherSearchPath
 
@@ -1020,8 +1028,7 @@ Public Class FormFastenerStack
                 LockWasherFullPath = $"{LockWasherFullPath}\{MatchingNode.Name}"
                 Me.TreeviewLockwasherFullPath = LockWasherFullPath
                 FMain.SelectedNodeFullPath = LockWasherFullPath
-                Dim DefaultExtension As String = IO.Path.GetExtension(FMain.GetTemplateNameFormula(ErrorLogger))
-                LockwasherFilename = FMain.GetFilenameFromPropsFormula(DefaultExtension:=DefaultExtension, ErrorLogger)
+                LockwasherFilename = FMain.GetFilenameFromPropsFormula(DefaultExtension, ErrorLogger)
                 Exit For
             End If
 
@@ -1034,6 +1041,8 @@ Public Class FormFastenerStack
         Me.TreeviewNutFullPath = ""
 
         For Each NutSearchPath As String In Me.NutSearchPaths
+
+            If DefaultExtension = "" Then Exit For
 
             If IsAsmeStud Then NutSearchPath = NutSearchPath.Replace("Nut_Hex", "Nut_Heavy_Hex")
 
@@ -1052,8 +1061,7 @@ Public Class FormFastenerStack
                 NutFullPath = $"{NutFullPath}\{MatchingNode.Name}"
                 Me.TreeviewNutFullPath = NutFullPath
                 FMain.SelectedNodeFullPath = NutFullPath
-                Dim DefaultExtension As String = IO.Path.GetExtension(FMain.GetTemplateNameFormula(ErrorLogger))
-                NutFilename = FMain.GetFilenameFromPropsFormula(DefaultExtension:=DefaultExtension, ErrorLogger)
+                NutFilename = FMain.GetFilenameFromPropsFormula(DefaultExtension, ErrorLogger)
                 Exit For
             End If
 

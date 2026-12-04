@@ -473,7 +473,7 @@ Public Class Form_Main
         ) As Boolean
 
         Dim Success As Boolean = True
-        Dim IsTreeSearch = PropertySearchFilename Is Nothing
+        Dim IsTreeSearch = PropertySearchFilename = ""
 
         If Not IO.Directory.Exists(Me.LibraryDirectory) Then
             Success = False
@@ -567,7 +567,7 @@ Public Class Form_Main
     End Function
 
     Public Function Process(
-        Optional PropertySearchFilename As String = Nothing,
+        Optional PropertySearchFilename As String = "",
         Optional Replace As Boolean = False,
         Optional ReplaceAll As Boolean = False,
         Optional ErrorLogger As Logger = Nothing
@@ -577,234 +577,363 @@ Public Class Form_Main
 
         If ErrorLogger Is Nothing Then ErrorLogger = Me.FileLogger
 
-        Dim UC As New UtilsCommon
-
         If Not CheckStartConditions(PropertySearchFilename, ErrorLogger) Then
             TextBoxStatus.Text = ""
             Return False
         End If
 
-        'OleMessageFilter.Register()
-
         SEAppEvents = CType(SEApp.ApplicationEvents, SolidEdgeFramework.DISEApplicationEvents_Event)
 
-        Dim Filename As String = Nothing
-        If PropertySearchFilename Is Nothing Then
-            TextBoxStatus.Text = "Getting filename"
-            Dim SubLogger As Logger = ErrorLogger.AddLogger("Get filename")
-            Filename = GetFilenameFromPropsFormula(DefaultExtension:=IO.Path.GetExtension(GetTemplateNameFormula()), SubLogger)
-            If Filename Is Nothing Then
-                TextBoxStatus.Text = ""
+
+        ' ###### GET FILE AND TEMPLATE NAMES ######
+
+        Dim Result = DoGetTemplateAndFilename(PropertySearchFilename, SubLogger:=ErrorLogger)
+        Dim TemplateName As String = Result.TemplateName
+        Dim Filename As String = Result.Filename
+
+        If PropertySearchFilename.Trim = "" Then
+            If TemplateName = "" OrElse Filename = "" Then
                 Proceed = False
             End If
-        Else
-            Filename = PropertySearchFilename
         End If
 
-        If Proceed And Not IO.File.Exists(Filename) Then
 
-            If Me.SuspendMRU Then
-                ' API in SE2020 and earlier does not have SuspendMRU
-                Try
-                    SEApp.SuspendMRU()
-                Catch ex As Exception
-                End Try
+        ' ###### CREATE PART IF NEEDED ######
+
+        If Proceed AndAlso Not IO.File.Exists(Filename) Then
+            Proceed = DoCreatePart(TemplateName, Filename, ErrorLogger)
+        End If
+
+
+        ' ###### ADD PART TO ASSEMBLY ######
+
+        If Proceed AndAlso Not AddToLibraryOnly Then
+            Me.TopMost = False
+            System.Windows.Forms.Application.DoEvents()
+            SEApp.Activate()
+            SEApp.DoIdle()
+
+            If Not (Replace OrElse ReplaceAll) Then
+                Proceed = DoAddPart(Filename, ErrorLogger)
+            Else
+                Proceed = DoReplacePart(Filename, Replace, ReplaceAll, ErrorLogger)
             End If
 
+        End If
+
+        If Me.AlwaysOnTop Then
+            Me.TopMost = True
+            System.Windows.Forms.Application.DoEvents()
+            Me.TopMost = False
+        End If
+
+        TextBoxStatus.Text = ""
+
+        Return Proceed
+
+    End Function
+
+    Private Function DoGetTemplateAndFilename(
+        PropertySearchFilename As String,
+        SubLogger As Logger
+        ) As (TemplateName As String, Filename As String)
+
+        Dim TemplateName As String = ""
+        Dim Filename As String = ""
+
+        If Not PropertySearchFilename = "" Then
+            Filename = PropertySearchFilename.Trim
+        Else
             TextBoxStatus.Text = "Getting template name"
-            Dim TemplateName As String = GetTemplateNameFormula()
-            If TemplateName Is Nothing Then
+            Dim tmpLogger As Logger = SubLogger.AddLogger("Get template and file name")
+            TemplateName = GetTemplateNameFormula(ErrorLogger:=tmpLogger)
+            If TemplateName = "" Then
                 TextBoxStatus.Text = ""
-                Proceed = False
-                ErrorLogger.AddMessage("Unable to get template name")
+                tmpLogger.AddMessage("Unable to get template or file name")
+            Else
+                TextBoxStatus.Text = "Getting filename"
+                Filename = GetFilenameFromPropsFormula(IO.Path.GetExtension(TemplateName), tmpLogger)
+                If Filename = "" Then
+                    TextBoxStatus.Text = ""
+                    tmpLogger.AddMessage("Unable to get file name")
+                End If
             End If
+        End If
 
-            TextBoxStatus.Text = $"Opening '{IO.Path.GetFileName(TemplateName)}'"
-            Dim SEDoc As SolidEdgeFramework.SolidEdgeDocument = Nothing
+        Return (TemplateName.Trim, Filename.Trim)
+    End Function
 
-            If Proceed Then
+    Private Function DoCreatePart(
+        TemplateName As String,
+        Filename As String,
+        SubLogger As Logger
+        ) As Boolean
+
+        Dim Proceed As Boolean = True
+
+        If Me.SuspendMRU Then
+            ' API in SE2020 and earlier does not have SuspendMRU
+            Try
+                SEApp.SuspendMRU()
+            Catch ex As Exception
+            End Try
+        End If
+
+        TextBoxStatus.Text = $"Opening '{IO.Path.GetFileName(TemplateName)}'"
+        Dim SEDoc As SolidEdgeFramework.SolidEdgeDocument = Nothing
+
+        If Proceed Then
+            Try
                 If Me.ProcessTemplateInBackground Then
                     SEDoc = CType(SEApp.Documents.Open(TemplateName, 8), SolidEdgeFramework.SolidEdgeDocument)
                 Else
                     SEDoc = CType(SEApp.Documents.Open(TemplateName), SolidEdgeFramework.SolidEdgeDocument)
                 End If
                 SEApp.DoIdle()
+            Catch ex As Exception
+                Proceed = False
+                SubLogger.AddMessage($"Unable to open template '{IO.Path.GetFileName(TemplateName)}'.  Exception: {ex.Message}")
+            End Try
+        End If
 
-                TextBoxStatus.Text = $"Saving '{IO.Path.GetFileName(Filename)}'"
+        If Proceed Then
+            TextBoxStatus.Text = "Creating directory"
+            Try
                 Dim Dir As String = IO.Path.GetDirectoryName(Filename)
                 If Not IO.Directory.Exists(Dir) Then
                     IO.Directory.CreateDirectory(Dir)
                 End If
+            Catch ex As Exception
+                Proceed = False
+                SubLogger.AddMessage($"Unable to create directory for '{Filename}'.  Exception: {ex.Message}")
+            End Try
+        End If
+
+        If Proceed Then
+            TextBoxStatus.Text = $"Saving '{IO.Path.GetFileName(Filename)}'"
+            Try
                 SEDoc.SaveAs(Filename)
                 SEApp.DoIdle()
+            Catch ex As Exception
+                Proceed = False
+                SubLogger.AddMessage($"Unable to save as '{IO.Path.GetFileName(Filename)}'.  Exception: {ex.Message}")
+            End Try
+        End If
 
-                ' Copy template drawing if present
-                If Me.IncludeDrawing Then
-                    Dim SubLogger As Logger = ErrorLogger.AddLogger("Copy template drawing")
-                    CopyTemplateDrawing(SEApp, SEDoc, TemplateName, SubLogger)
-                End If
-            End If
+        If Proceed Then
+            Try
+                Proceed = DoUpdateParameters(SEDoc, TemplateName, SubLogger)
+            Catch ex As Exception
+                Proceed = False
+                SubLogger.AddMessage($"Unable to update all parameters.  Exception: {ex.Message}")
+            End Try
+        End If
 
-            TextBoxStatus.Text = "Processing variables"
-            If Proceed Then
-                Dim SubLogger As Logger = ErrorLogger.AddLogger("Process variables")
-                Proceed = ProcessVariables(SEApp, SEDoc, SubLogger)
-            End If
-
-            TextBoxStatus.Text = "Processing parameters"
-            If Proceed Then
-                Dim SubLogger As Logger = ErrorLogger.AddLogger("Process parameters")
-                Proceed = ProcessParameters(SEApp, SEDoc, SubLogger)
-            End If
-
-            TextBoxStatus.Text = "Processing SE properties"
-            If Proceed Then
-                Dim SubLogger As Logger = ErrorLogger.AddLogger("Process SE properties")
-                Proceed = ProcessSEProperties(SEApp, SEDoc, SubLogger)
-            End If
-
+        If Proceed Then
             TextBoxStatus.Text = "Saving file"
-            If Proceed Then
+            Try
                 SEDoc.Save()
                 SEApp.DoIdle()
-                SEDoc.Close()
-                SEApp.DoIdle()
-            Else
-                SEDoc.Close()
-                SEApp.DoIdle()
-            End If
-
-            If Me.SuspendMRU Then
-                Try
-                    SEApp.ResumeMRU()
-                Catch ex As Exception
-                End Try
-            End If
-
+            Catch ex As Exception
+                Proceed = False
+                SubLogger.AddMessage($"Unable to save '{IO.Path.GetFileName(Filename)}'.  Exception: {ex.Message}")
+            End Try
         End If
 
-        ' ###### ADD PART TO ASSEMBLY ######
+        If SEDoc IsNot Nothing Then SEDoc.Close()
+        SEApp.DoIdle()
 
-        If Proceed And Not AddToLibraryOnly Then
-            AddHandler SEAppEvents.AfterCommandRun, AddressOf DISEApplicationEvents_AfterCommandRun
-            SEApp.DoIdle()
-            AssemblyPasteComplete = False
-
-            Me.TopMost = False
-            System.Windows.Forms.Application.DoEvents()
-            SEApp.Activate()
-            SEApp.DoIdle()
-
-            If Not Replace Then
-
-                TextBoxStatus.Text = $"Adding '{IO.Path.GetFileName(Filename)}'"
-
-                Dim Occurrences As SolidEdgeAssembly.Occurrences = AsmDoc.Occurrences
-                Dim PreviousOccurrencesCount As Integer = Occurrences.Count
-                Dim Occurrence As SolidEdgeAssembly.Occurrence
-
-                Try
-                    Clipboard.Clear()
-                    Clipboard.SetText(Filename)
-                    SEApp.StartCommand(CType(SolidEdgeConstants.AssemblyCommandConstants.AssemblyEditPaste, SolidEdgeFramework.SolidEdgeCommandConstants))
-
-                    ' Wait for Paste command to complete
-                    Dim ElapsedMilliseconds As Integer = 0
-                    Dim SleepMilliseconds As Integer = 500
-                    While Not AssemblyPasteComplete
-                        Threading.Thread.Sleep(SleepMilliseconds)
-                        ElapsedMilliseconds += SleepMilliseconds
-                        If ElapsedMilliseconds >= CInt(Me.PartPlacementTimeout) Then
-                            AssemblyPasteComplete = True
-                            Proceed = False
-                            ErrorLogger.AddMessage("Place part command timed out.")
-                            SEApp.StartCommand(CType(SolidEdgeConstants.AssemblyCommandConstants.AssemblyAssemblyToolsSelect, SolidEdgeFramework.SolidEdgeCommandConstants))
-                        End If
-                        'SEApp.DoIdle()
-                    End While
-                Catch ex As Exception
-                    Proceed = False
-                    ErrorLogger.AddMessage("Could not add part.  Please try again.")
-                End Try
-
-                RemoveHandler SEAppEvents.AfterCommandRun, AddressOf DISEApplicationEvents_AfterCommandRun
-
-                If Proceed And Me.AutoPattern And Occurrences.Count > PreviousOccurrencesCount Then
-                    Occurrence = CType(Occurrences(Occurrences.Count - 1), SolidEdgeAssembly.Occurrence)
-                    MaybePatternOccurrence(Occurrence, PiggybackOccurrences:=Nothing, ErrorLogger)
-                End If
-
-            Else
-
-                TextBoxStatus.Text = $"Replacing selected with'{IO.Path.GetFileName(Filename)}'"
-
-                If SEApp.ActiveSelectSet.Count >= 1 Then
-
-                    Dim objOcc As SolidEdgeAssembly.Occurrence = CType(SEApp.ActiveSelectSet.Item(1), SolidEdgeAssembly.Occurrence)
-                    Dim objAsm As SolidEdgeAssembly.AssemblyDocument = CType(SEApp.ActiveDocument, SolidEdgeAssembly.AssemblyDocument)
-
-                    If objOcc.Type = SolidEdgeFramework.ObjectType.igPart Or objOcc.Type = SolidEdgeFramework.ObjectType.igSubAssembly Then
-
-                        SEApp.DelayCompute = True
-
-                        If ReplaceAll Then
-
-                            Dim tmpColl As New List(Of SolidEdgeAssembly.Occurrence)
-
-                            For i = 1 To objAsm.Occurrences.Count
-                                If objAsm.Occurrences.Item(i).OccurrenceFileName = objOcc.OccurrenceFileName Then tmpColl.Add(objAsm.Occurrences.Item(i))
-                            Next
-
-                            Dim tmpOcc = tmpColl.ToArray
-                            If Me.FailedConstraintSuppress Then
-                                objAsm.ReplaceComponents(CType(tmpOcc, Array), Filename, SolidEdgeAssembly.ConstraintReplacementConstants.seConstraintReplacementSuppress)
-                            ElseIf Me.FailedConstraintAllow Then
-                                objAsm.ReplaceComponents(CType(tmpOcc, Array), Filename, SolidEdgeAssembly.ConstraintReplacementConstants.seConstraintReplacementNone)
-                            Else
-                                Proceed = False
-                                ErrorLogger.AddMessage("Option not set for treatment of failed constraints.  Set it on the Tree Search Options dialog.")
-                            End If
-
-                        Else
-
-                            Dim tmpOcc As System.Array = {objOcc}
-                            If Me.FailedConstraintSuppress Then
-                                objAsm.ReplaceComponents(tmpOcc, Filename, SolidEdgeAssembly.ConstraintReplacementConstants.seConstraintReplacementSuppress)
-                            ElseIf Me.FailedConstraintAllow Then
-                                objAsm.ReplaceComponents(tmpOcc, Filename, SolidEdgeAssembly.ConstraintReplacementConstants.seConstraintReplacementNone)
-                            Else
-                                Proceed = False
-                                ErrorLogger.AddMessage("Option not set for treatment of failed constraints.  Set it on the Tree Search Options dialog.")
-                            End If
-
-                        End If
-
-                        SEApp.ActiveSelectSet.RefreshDisplay()
-                        SEApp.DelayCompute = False
-
-                    End If
-
-                Else
-                    Proceed = False
-                    ErrorLogger.AddMessage("No parts selected")
-                End If
-
-                RemoveHandler SEAppEvents.AfterCommandRun, AddressOf DISEApplicationEvents_AfterCommandRun  'just because it is early initialized
-
-            End If
-
-            If Me.AlwaysOnTop Then
-                Me.TopMost = True
-                System.Windows.Forms.Application.DoEvents()
-                Me.TopMost = False
-            End If
-
+        If Me.SuspendMRU Then
+            Try
+                SEApp.ResumeMRU()
+            Catch ex As Exception
+            End Try
         End If
-        TextBoxStatus.Text = ""
 
         Return Proceed
-
     End Function
+
+    Private Function DoUpdateParameters(
+         SEDoc As SolidEdgeFramework.SolidEdgeDocument,
+         TemplateName As String,
+         SubLogger As Logger
+         ) As Boolean
+
+        Dim Proceed As Boolean = True
+
+        If Proceed Then
+            TextBoxStatus.Text = "Processing variables"
+            Dim tmpLogger As Logger = SubLogger.AddLogger("Process variables")
+            Proceed = ProcessVariables(SEApp, SEDoc, tmpLogger)
+        End If
+
+        If Proceed Then
+            TextBoxStatus.Text = "Processing parameters"
+            Dim tmpLogger As Logger = SubLogger.AddLogger("Process parameters")
+            Proceed = ProcessParameters(SEApp, SEDoc, tmpLogger)
+        End If
+
+        If Proceed Then
+            TextBoxStatus.Text = "Processing SE properties" ' Follows ProcessVariables so exposed variables are up-to-date.
+            Dim tmpLogger As Logger = SubLogger.AddLogger("Process SE properties")
+            Proceed = ProcessSEProperties(SEApp, SEDoc, tmpLogger)
+        End If
+
+        If Proceed AndAlso Me.IncludeDrawing Then ' Follows the others so the drawing views are up-to-date.
+            TextBoxStatus.Text = "Copy template drawing if present"
+            Dim tmpLogger As Logger = SubLogger.AddLogger("Copy template drawing")
+            ' If CopyTemplateDrawing does not succeed, ignore it.
+            CopyTemplateDrawing(SEApp, SEDoc, TemplateName, tmpLogger)
+        End If
+
+        Return Proceed
+    End Function
+
+    Private Function DoAddPart(
+        Filename As String,
+        SubLogger As Logger
+        ) As Boolean
+
+        Dim Proceed As Boolean = True
+
+        TextBoxStatus.Text = $"Adding '{IO.Path.GetFileName(Filename)}'"
+
+        Dim Occurrences As SolidEdgeAssembly.Occurrences = AsmDoc.Occurrences
+        Dim PreviousOccurrencesCount As Integer = Occurrences.Count
+        Dim Occurrence As SolidEdgeAssembly.Occurrence
+
+        AddHandler SEAppEvents.AfterCommandRun, AddressOf DISEApplicationEvents_AfterCommandRun
+        SEApp.DoIdle()
+        AssemblyPasteComplete = False
+
+        Try
+            Clipboard.Clear()
+            Clipboard.SetText(Filename)
+            SEApp.StartCommand(CType(SolidEdgeConstants.AssemblyCommandConstants.AssemblyEditPaste, SolidEdgeFramework.SolidEdgeCommandConstants))
+
+            ' Wait for Paste command to complete
+            Dim ElapsedMilliseconds As Integer = 0
+            Dim SleepMilliseconds As Integer = 500
+            Dim SelectToolConstant = SolidEdgeConstants.AssemblyCommandConstants.AssemblyAssemblyToolsSelect
+            While Not AssemblyPasteComplete
+                Threading.Thread.Sleep(SleepMilliseconds)
+                ElapsedMilliseconds += SleepMilliseconds
+                If ElapsedMilliseconds >= CInt(Me.PartPlacementTimeout) Then
+                    AssemblyPasteComplete = True
+                    Proceed = False
+                    SubLogger.AddMessage("Place part command timed out.")
+                    SEApp.StartCommand(CType(SelectToolConstant, SolidEdgeFramework.SolidEdgeCommandConstants))
+                End If
+                'SEApp.DoIdle()
+            End While
+        Catch ex As Exception
+            Proceed = False
+            SubLogger.AddMessage($"Could not add part.  Please try again. Exception: {ex.Message}")
+        End Try
+
+        RemoveHandler SEAppEvents.AfterCommandRun, AddressOf DISEApplicationEvents_AfterCommandRun
+
+        If Proceed AndAlso Me.AutoPattern AndAlso Occurrences.Count > PreviousOccurrencesCount Then
+            Occurrence = CType(Occurrences(Occurrences.Count - 1), SolidEdgeAssembly.Occurrence)
+            MaybePatternOccurrence(Occurrence, PiggybackOccurrences:=Nothing, SubLogger)
+        End If
+
+        Return Proceed
+    End Function
+
+    Private Function DoReplacePart(
+        Filename As String,
+        Replace As Boolean,
+        ReplaceAll As Boolean,
+        SubLogger As Logger
+        ) As Boolean
+
+        Dim Proceed As Boolean = True
+
+        TextBoxStatus.Text = $"Replacing selected with '{IO.Path.GetFileName(Filename)}'"
+
+        If SEApp.ActiveSelectSet.Count = 0 Then
+            Proceed = False
+            SubLogger.AddMessage("No parts selected")
+        Else
+            Dim Occurrence As SolidEdgeAssembly.Occurrence = Nothing
+            Dim OccurrenceFilename As String = ""
+
+            Try
+                Occurrence = CType(SEApp.ActiveSelectSet.Item(1), SolidEdgeAssembly.Occurrence)
+                OccurrenceFilename = Occurrence.OccurrenceFileName
+            Catch ex As Exception
+                Proceed = False
+                SubLogger.AddMessage($"Selected object is not an assembly occurrence. Exception: {ex.Message}")
+            End Try
+
+            Dim SEDoc As SolidEdgeAssembly.AssemblyDocument = Nothing
+
+            If Proceed Then
+                Try
+                    SEDoc = CType(SEApp.ActiveDocument, SolidEdgeAssembly.AssemblyDocument)
+                Catch ex As Exception
+                    Proceed = False
+                    SubLogger.AddMessage($"Active SE file is not an assembly. Exception: {ex.Message}")
+                End Try
+            End If
+
+            If Proceed Then
+                If Not (Occurrence.Type = SolidEdgeFramework.ObjectType.igPart OrElse Occurrence.Type = SolidEdgeFramework.ObjectType.igSubAssembly) Then
+                    Proceed = False
+                    SubLogger.AddMessage("Selected object is not a part or subassembly")
+                Else
+
+                    Try
+                        SEApp.DelayCompute = True
+
+                        Dim Occurrences As New List(Of SolidEdgeAssembly.Occurrence)
+
+                        If ReplaceAll Then
+                            For i = 1 To SEDoc.Occurrences.Count
+                                If SEDoc.Occurrences.Item(i).OccurrenceFileName = OccurrenceFilename Then
+                                    Occurrences.Add(SEDoc.Occurrences.Item(i))
+                                End If
+                            Next
+                        Else
+                            Occurrences.Add(Occurrence)
+                        End If
+
+                        Try
+                            If Me.FailedConstraintSuppress Then
+                                Dim SuppressConstant = SolidEdgeAssembly.ConstraintReplacementConstants.seConstraintReplacementSuppress
+                                SEDoc.ReplaceComponents(Occurrences.ToArray, Filename, SuppressConstant)
+                            ElseIf Me.FailedConstraintAllow Then
+                                Dim AllowConstant = SolidEdgeAssembly.ConstraintReplacementConstants.seConstraintReplacementNone
+                                SEDoc.ReplaceComponents(Occurrences.ToArray, Filename, AllowConstant)
+                            Else
+                                Proceed = False
+                                SubLogger.AddMessage("Option not set for treatment of failed constraints.  Set it on the Tree Search Options dialog.")
+                            End If
+                        Catch ex As Exception
+                            Proceed = False
+                            Dim tmpOccurrenceFilename = IO.Path.GetFileName(OccurrenceFilename)
+                            Dim tmpFilename = IO.Path.GetFileName(Filename)
+                            If ReplaceAll Then
+                                SubLogger.AddMessage($"Unable to replace all '{tmpOccurrenceFilename}' with '{tmpFilename}'. Exception: {ex.Message}")
+                            Else
+                                SubLogger.AddMessage($"Unable to replace '{tmpOccurrenceFilename}' with '{tmpFilename}'. Exception: {ex.Message}")
+                            End If
+                        End Try
+
+                        SEApp.ActiveSelectSet.RefreshDisplay()
+                    Finally
+                        SEApp.DelayCompute = False
+                    End Try
+
+                End If
+
+            End If
+        End If
+
+        Return Proceed
+    End Function
+
 
     Private Function CopyTemplateDrawing(
         SEApp As SolidEdgeFramework.Application,
@@ -896,9 +1025,8 @@ Public Class Form_Main
             If VariableDict.Keys.Contains(Prop.Name) Then
                 Try
                     VariableDict(Prop.Name).Formula = Prop.Value
-                    'VariableDict(Prop.Name).Formula = Prop.Value.Replace(".", ",")
                 Catch ex As Exception
-                    ErrorLogger.AddMessage($"Cannot process value for '{Prop.Name}': '{Prop.Value}'")
+                    ErrorLogger.AddMessage($"Cannot process value for '{Prop.Name}'.  Exception: '{ex.Message}'")
                 End Try
             Else
                 ErrorLogger.AddMessage($"Variable not found: '{Prop.Name}'")
@@ -912,7 +1040,6 @@ Public Class Form_Main
             Select Case UC.GetDocType(SEDoc)
                 Case "asm"
                     SEApp.StartCommand(CType(SolidEdgeConstants.AssemblyCommandConstants.AssemblyViewFit, SolidEdgeFramework.SolidEdgeCommandConstants))
-                    '##### Why viewfit ??? F.Arfilli
                 Case "par", "psm"
                     SEApp.StartCommand(CType(SolidEdgeConstants.PartCommandConstants.PartViewFit, SolidEdgeFramework.SolidEdgeCommandConstants))
             End Select
@@ -965,7 +1092,7 @@ Public Class Form_Main
             For Each Hole As SolidEdgePart.Hole In Model.Holes
                 Dim tmpHoleData As SolidEdgePart.HoleData = CType(Hole.HoleData, SolidEdgePart.HoleData)
                 Dim SubType As String = tmpHoleData.SubType
-                If SubType.ToLower.Contains("Thread") Then
+                If SubType.Contains("Thread", StringComparison.OrdinalIgnoreCase) Then
                     ThreadedHoles.Add(Hole)
                 End If
             Next
@@ -1035,7 +1162,7 @@ Public Class Form_Main
         Dim UC As New UtilsCommon
 
         For Each StringFormula As Prop In StringFormulas
-            Dim PropName As String = StringFormula.Name.Replace("Formula", "Property") ' DescriptionFormula -> DescriptionPropertyName
+            Dim PropName As String = StringFormula.Name.Replace("Formula", "Property") ' DescriptionFormula -> DescriptionProperty
             Dim SEPropertyNameProp As Prop = Props.GetProp(PropName) ' .Value = %{Custom.Description}
             If SEPropertyNames.Contains(SEPropertyNameProp) Then
                 Dim PropertySetName As String = UC.PropSetFromFormula(SEPropertyNameProp.Value) ' Custom
@@ -1044,8 +1171,9 @@ Public Class Form_Main
                 If Value Is Nothing Then
                     Success = False
                     ErrorLogger.AddMessage($"Unable to process formula {StringFormula.Value}")
+                Else
+                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value)
                 End If
-                UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value)
             End If
         Next
 
@@ -1304,19 +1432,19 @@ Public Class Form_Main
         ' bhcs_%{Name}_%{Length}.par
         ' Fasteners\BHCS\bhcs_%{Name}_%{Length}.par
 
-        Dim Filename As String = Nothing
+        Dim Filename As String = ""
         Dim FilenameFormula As String = ""
 
         Dim tmpProps As List(Of Prop) = Props.GetPropsOfType("FilenameFormula")
         If tmpProps.Count = 0 Then
             ErrorLogger.AddMessage("No FilenameFormula specified")
             TextBoxStatus.Text = ""
-            Return Nothing
+            Return ""
         End If
         If tmpProps.Count > 1 Then
             ErrorLogger.AddMessage("Multiple FilenameFormulas specified")
             TextBoxStatus.Text = ""
-            Return Nothing
+            Return ""
         End If
 
         FilenameFormula = tmpProps(0).Value.Trim
@@ -1325,10 +1453,8 @@ Public Class Form_Main
         If Not Me.SaveInLibrary Then
             If Me.AddToLibraryOnly Then
                 ErrorLogger.AddMessage("Part can only be saved in the library directory")
-                Return Nothing
+                Return ""
             Else
-                If Filename Is Nothing Then Filename = ""
-
                 Dim tmpAsmDoc As SolidEdgeAssembly.AssemblyDocument = Nothing
                 Dim tmpAsmDir As String = ""
 
@@ -1337,7 +1463,7 @@ Public Class Form_Main
                 tmpFileDialog.Title = "Enter the file name for the new part"
                 tmpFileDialog.DefaultFileName = Filename
                 tmpFileDialog.EnsureFileExists = False
-                tmpFileDialog.Filters.Add(New CommonFileDialogFilter("Solid Edge Files", $"*{DefaultExtension}"))
+                tmpFileDialog.Filters.Add(New CommonFileDialogFilter("Solid Edge Files", $"*{DefaultExtension.ToLower}"))
                 If Me.SaveInAssemblyDirectory Then
                     Try
                         tmpAsmDoc = CType(SEApp.ActiveDocument, SolidEdgeAssembly.AssemblyDocument)
@@ -1346,11 +1472,11 @@ Public Class Form_Main
                             tmpFileDialog.InitialDirectory = tmpAsmDir
                         Else
                             ErrorLogger.AddMessage("Assembly file must be saved first")
-                            Return Nothing
+                            Return ""
                         End If
                     Catch ex As Exception
                         ErrorLogger.AddMessage("Assembly file not active in Solid Edge")
-                        Return Nothing
+                        Return ""
                     End Try
                 End If
 
@@ -1362,14 +1488,14 @@ Public Class Form_Main
                     Filename = tmpFileDialog.FileName
                 Else
                     If Me.AlwaysOnTopTimer IsNot Nothing And Me.AlwaysOnTop Then Me.AlwaysOnTopTimer.Start()
-                    Return Nothing
+                    Return ""
                 End If
 
             End If
         Else
             If Filename Is Nothing Then
                 ErrorLogger.AddMessage($"Could not resolve filename formula: '{FilenameFormula}'")
-                Return Nothing
+                Return ""
             End If
             Filename = $"{Me.LibraryDirectory}\{Filename}"
         End If
@@ -1387,7 +1513,7 @@ Public Class Form_Main
             If IO.File.Exists(Filename) Then
                 Dim Result = MsgBox($"'{IO.Path.GetFileName(Filename)}' exists.  Do you want to use that one?", vbYesNo, "Existing file")
                 If Result = MsgBoxResult.No Then
-                    Return Nothing
+                    Return ""
                 End If
             End If
         Else
@@ -1398,7 +1524,7 @@ Public Class Form_Main
     End Function
 
     Public Function GetTemplateNameFormula(Optional ErrorLogger As Logger = Nothing) As String
-        Dim TemplateName As String
+        Dim TemplateName As String = ""
 
         If ErrorLogger Is Nothing Then ErrorLogger = Me.FileLogger
 
@@ -1406,12 +1532,12 @@ Public Class Form_Main
         If tmpProps.Count = 0 Then
             ErrorLogger.AddMessage("No TemplateFormula specified")
             TextBoxStatus.Text = ""
-            Return Nothing
+            Return ""
         End If
         If tmpProps.Count > 1 Then
             ErrorLogger.AddMessage("Multiple TemplateFormulas specified")
             TextBoxStatus.Text = ""
-            Return Nothing
+            Return ""
         End If
 
         TemplateName = $"{Me.TemplateDirectory}\{tmpProps(0).Value}"
@@ -1419,7 +1545,7 @@ Public Class Form_Main
         If Not IO.File.Exists(TemplateName) Then
             ErrorLogger.AddMessage($"Template not found '{TemplateName}'")
             TextBoxStatus.Text = ""
-            Return Nothing
+            Return ""
         End If
 
         Return TemplateName
@@ -2933,7 +3059,7 @@ Public Class Form_Main
             TextBoxStatus.Text = tmpFilename
             System.Windows.Forms.Application.DoEvents()
 
-            If tmpFilename IsNot Nothing Then
+            If Not tmpFilename = "" Then
                 If Me.MaterialsList IsNot Nothing Then
                     For Each Material As String In Me.MaterialsList
                         Filename = Filename.Replace(Material, "")
@@ -3460,7 +3586,6 @@ Public Class Form_Main
             Me.ErrorLogger = New HCErrorLogger("Storekeeper")
             Me.FileLogger = Me.ErrorLogger.AddFile("Replace selected")
 
-            'ReportErrors(Me.ErrorLogger)
             Try
                 Process(Replace:=True)
             Catch ex As Exception
