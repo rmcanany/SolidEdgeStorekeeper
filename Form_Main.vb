@@ -197,9 +197,6 @@ Public Class Form_Main
     Public Property FailedConstraintSuppress As Boolean
     Public Property FailedConstraintAllow As Boolean = True
     Public Property SuspendMRU As Boolean = False
-    'Public Property AllowCommaDelimiters As Boolean = False
-    'Public Property XmlCommaIndicator As String = "...."
-    Public Property CacheProperties As Boolean
     Public Property XmlDoc As System.Xml.XmlDocument
     Public Property AddToLibraryOnly As Boolean
     Public Property SEApp As SolidEdgeFramework.Application
@@ -308,6 +305,8 @@ Public Class Form_Main
 
     Public Property XmlEditorFilename As String
 
+    Public Property PropertyCacheDirectories As List(Of String)
+
 
     ' https://community.sw.siemens.com/s/question/0D5Vb00000Krsy5KAB/handling-events-how-to-use-help-example
     ' https://github.com/SolidEdgeCommunity/Samples/blob/master/General/EventHandling/vb/EventHandling/MainForm.vb
@@ -380,7 +379,6 @@ Public Class Form_Main
             Me.FailedConstraintSuppress = False
             Me.FailedConstraintAllow = True
             Me.SuspendMRU = False
-            Me.CacheProperties = False
             Me.IncludeDrawing = False
             Me.ActiveMaterial = ""
             Me.AlwaysOnTopRefreshTime = "1000"
@@ -3225,19 +3223,19 @@ Public Class Form_Main
         Dim s As String = ""
 
         If Not IO.Path.Exists(LibraryDirectory) Then
-            s = $"{s}Library directory '{LibraryDirectory}' not found.  Set on the Tree Search toolbar.{vbCrLf}"
+            s = $"{s}Library directory '{LibraryDirectory}' not found.  Set on the Tree Search options page.{vbCrLf}"
         End If
         If Not IO.Path.Exists(AssemblyTemplate) Then
-            s = $"{s}Assembly template '{AssemblyTemplate}' not found.  Set on the Property Search toolbar.{vbCrLf}"
+            s = $"{s}Assembly template '{AssemblyTemplate}' not found.  Set on the Property Search options page.{vbCrLf}"
         End If
         If Not IO.Path.Exists(PartTemplate) Then
-            s = $"{s}Part template '{PartTemplate}' not found.  Set on the Property Search toolbar.{vbCrLf}"
+            s = $"{s}Part template '{PartTemplate}' not found.  Set on the Property Search options page.{vbCrLf}"
         End If
         If Not IO.Path.Exists(SheetmetalTemplate) Then
-            s = $"{s}Sheetmetal template '{SheetmetalTemplate}' not found.  Set on the Property Search toolbar.{vbCrLf}"
+            s = $"{s}Sheetmetal template '{SheetmetalTemplate}' not found.  Set on the Property Search options page.{vbCrLf}"
         End If
         If PropertiesToSearchList.Count = 0 Then
-            s = $"{s}Properties to search not specified.  Set on the Property Search toolbar.{vbCrLf}"
+            s = $"{s}Properties to search not specified.  Set on the Property Search options page.{vbCrLf}"
         End If
 
         If Not s = "" Then
@@ -3245,11 +3243,16 @@ Public Class Form_Main
             Exit Sub
         End If
 
-        If Me.CacheProperties And Me.PropertiesCache Is Nothing Then
+        If Me.PropertiesCache Is Nothing Then
             TextBoxStatus.Text = "Retrieving property cache"
             System.Windows.Forms.Application.DoEvents()
             Me.PropertiesCache = New HCPropertiesCache(Me)
             TextBoxStatus.Text = ""
+        End If
+
+        If Me.PropertiesCache.Items.Count = 0 Then
+            MsgBox("The cache is empty.  Update it on the Properties Search options page.", vbOKOnly, "Property cache empty")
+            Exit Sub
         End If
 
         Dim SearchTerms As New List(Of String)
@@ -3269,26 +3272,10 @@ Public Class Form_Main
                                 FileIO.SearchOption.SearchAllSubDirectories,
                                 ActiveFileExtensionsList.ToArray))
 
-        Dim SSDoc As HCStructuredStorageDoc = Nothing
-
-        If Me.CacheProperties Then
-            Me.PropertiesCache.Update(FoundFiles, New Logger("CacheLogger", Nothing))
-        End If
-
         For Each Filename As String In FoundFiles
 
             TextBoxStatus.Text = IO.Path.GetFileName(Filename)
             System.Windows.Forms.Application.DoEvents()
-
-            If Not Me.CacheProperties Then
-                Try
-                    SSDoc = New HCStructuredStorageDoc(Filename, _OpenReadWrite:=False)
-                    SSDoc.ReadProperties(Me.PropertiesData)
-                Catch ex As Exception
-                    If SSDoc IsNot Nothing Then SSDoc.Close()
-                    Continue For
-                End Try
-            End If
 
             FileDict(Filename) = New List(Of String)
 
@@ -3316,20 +3303,12 @@ Public Class Form_Main
                     PropertyNameEnglish = tmpPropertyData.EnglishName
                 End If
 
-                PropertyValue = ""
-
-                If Not Me.CacheProperties Then
-                    PropertyValue = CStr(SSDoc.GetPropValue(PropertySet, PropertyNameEnglish))
-                Else
-                    PropertyValue = CStr(Me.PropertiesCache.GetPropValue(Filename, PropertySet, PropertyNameEnglish))
-                End If
+                PropertyValue = CStr(Me.PropertiesCache.GetPropValue(Filename, PropertySet, PropertyNameEnglish))
 
                 If PropertyValue Is Nothing Then PropertyValue = ""
 
                 FileDict(Filename).Add(PropertyValue)
             Next
-
-            If Not Me.CacheProperties Then SSDoc.Close()
 
         Next
 

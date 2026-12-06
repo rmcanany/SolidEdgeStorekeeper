@@ -127,13 +127,13 @@
   <data name="logo" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\media\logo.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
-  <data name="icons8_Checkbox_Unchecked" type="System.Resources.ResXFileRef, System.Windows.Forms">
+  <data name="Unchecked" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\media\icons8_Checkbox_Unchecked.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="Support_16" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\media\Support_16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
-  <data name="icons8_Checkbox_Checked" type="System.Resources.ResXFileRef, System.Windows.Forms">
+  <data name="Checked" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\media\icons8_Checkbox_Checked.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="icons8-search-16" type="System.Resources.ResXFileRef, System.Windows.Forms">

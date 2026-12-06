@@ -32,14 +32,20 @@ Partial Class FormPropertySearchOptions
         SystemOrCustom = New DataGridViewTextBoxColumn()
         PropertyName = New DataGridViewTextBoxColumn()
         Label2 = New Label()
+        LabelAssemblyTemplate = New Label()
+        LabelPartTemplate = New Label()
+        LabelSheetmetalTemplate = New Label()
+        Label3 = New Label()
         TableLayoutPanel2 = New TableLayoutPanel()
         ButtonCancel = New Button()
         ButtonOK = New Button()
         ButtonHelp = New Button()
-        CheckBoxCacheProperties = New CheckBox()
-        LabelAssemblyTemplate = New Label()
-        LabelPartTemplate = New Label()
-        LabelSheetmetalTemplate = New Label()
+        ButtonManualUpdateCache = New Button()
+        LabelManuallyUpdateCache = New Label()
+        ButtonSelectDirectories = New Button()
+        ButtonSelectProperties = New Button()
+        Label4 = New Label()
+        Label5 = New Label()
         TableLayoutPanel1.SuspendLayout()
         CType(DataGridView1, ComponentModel.ISupportInitialize).BeginInit()
         TableLayoutPanel2.SuspendLayout()
@@ -56,32 +62,39 @@ Partial Class FormPropertySearchOptions
         TableLayoutPanel1.Controls.Add(Label1, 0, 2)
         TableLayoutPanel1.Controls.Add(DataGridView1, 0, 1)
         TableLayoutPanel1.Controls.Add(Label2, 0, 0)
-        TableLayoutPanel1.Controls.Add(TableLayoutPanel2, 1, 9)
-        TableLayoutPanel1.Controls.Add(CheckBoxCacheProperties, 0, 6)
         TableLayoutPanel1.Controls.Add(LabelAssemblyTemplate, 1, 3)
         TableLayoutPanel1.Controls.Add(LabelPartTemplate, 1, 4)
         TableLayoutPanel1.Controls.Add(LabelSheetmetalTemplate, 1, 5)
+        TableLayoutPanel1.Controls.Add(Label3, 0, 6)
+        TableLayoutPanel1.Controls.Add(TableLayoutPanel2, 1, 10)
+        TableLayoutPanel1.Controls.Add(ButtonManualUpdateCache, 0, 9)
+        TableLayoutPanel1.Controls.Add(LabelManuallyUpdateCache, 1, 9)
+        TableLayoutPanel1.Controls.Add(ButtonSelectDirectories, 0, 7)
+        TableLayoutPanel1.Controls.Add(ButtonSelectProperties, 0, 8)
+        TableLayoutPanel1.Controls.Add(Label4, 1, 7)
+        TableLayoutPanel1.Controls.Add(Label5, 1, 8)
         TableLayoutPanel1.Dock = DockStyle.Fill
         TableLayoutPanel1.Location = New Point(0, 0)
         TableLayoutPanel1.Name = "TableLayoutPanel1"
-        TableLayoutPanel1.RowCount = 10
+        TableLayoutPanel1.RowCount = 11
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 125F))
+        TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
+        TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
-        TableLayoutPanel1.RowStyles.Add(New RowStyle())
-        TableLayoutPanel1.RowStyles.Add(New RowStyle())
+        TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
         TableLayoutPanel1.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
-        TableLayoutPanel1.Size = New Size(427, 351)
+        TableLayoutPanel1.Size = New Size(427, 429)
         TableLayoutPanel1.TabIndex = 0
         ' 
         ' ButtonSheetmetalTemplate
         ' 
         ButtonSheetmetalTemplate.Anchor = AnchorStyles.Left
-        ButtonSheetmetalTemplate.Location = New Point(3, 248)
+        ButtonSheetmetalTemplate.Location = New Point(3, 238)
         ButtonSheetmetalTemplate.Name = "ButtonSheetmetalTemplate"
         ButtonSheetmetalTemplate.Size = New Size(75, 23)
         ButtonSheetmetalTemplate.TabIndex = 3
@@ -91,7 +104,7 @@ Partial Class FormPropertySearchOptions
         ' ButtonPartTemplate
         ' 
         ButtonPartTemplate.Anchor = AnchorStyles.Left
-        ButtonPartTemplate.Location = New Point(3, 218)
+        ButtonPartTemplate.Location = New Point(3, 208)
         ButtonPartTemplate.Name = "ButtonPartTemplate"
         ButtonPartTemplate.Size = New Size(75, 23)
         ButtonPartTemplate.TabIndex = 2
@@ -101,7 +114,7 @@ Partial Class FormPropertySearchOptions
         ' ButtonAssemblyTemplate
         ' 
         ButtonAssemblyTemplate.Anchor = AnchorStyles.Left
-        ButtonAssemblyTemplate.Location = New Point(3, 188)
+        ButtonAssemblyTemplate.Location = New Point(3, 178)
         ButtonAssemblyTemplate.Name = "ButtonAssemblyTemplate"
         ButtonAssemblyTemplate.Size = New Size(75, 23)
         ButtonAssemblyTemplate.TabIndex = 1
@@ -113,7 +126,7 @@ Partial Class FormPropertySearchOptions
         Label1.Anchor = AnchorStyles.Left
         Label1.AutoSize = True
         TableLayoutPanel1.SetColumnSpan(Label1, 2)
-        Label1.Location = New Point(3, 162)
+        Label1.Location = New Point(3, 157)
         Label1.Name = "Label1"
         Label1.Size = New Size(315, 15)
         Label1.TabIndex = 0
@@ -154,6 +167,47 @@ Partial Class FormPropertySearchOptions
         Label2.TabIndex = 9
         Label2.Text = "Properties to search"
         ' 
+        ' LabelAssemblyTemplate
+        ' 
+        LabelAssemblyTemplate.Anchor = AnchorStyles.Left
+        LabelAssemblyTemplate.AutoSize = True
+        LabelAssemblyTemplate.Location = New Point(84, 182)
+        LabelAssemblyTemplate.Name = "LabelAssemblyTemplate"
+        LabelAssemblyTemplate.Size = New Size(140, 15)
+        LabelAssemblyTemplate.TabIndex = 11
+        LabelAssemblyTemplate.Text = "Select assembly template"
+        ' 
+        ' LabelPartTemplate
+        ' 
+        LabelPartTemplate.Anchor = AnchorStyles.Left
+        LabelPartTemplate.AutoSize = True
+        LabelPartTemplate.Location = New Point(84, 212)
+        LabelPartTemplate.Name = "LabelPartTemplate"
+        LabelPartTemplate.Size = New Size(112, 15)
+        LabelPartTemplate.TabIndex = 12
+        LabelPartTemplate.Text = "Select part template"
+        ' 
+        ' LabelSheetmetalTemplate
+        ' 
+        LabelSheetmetalTemplate.Anchor = AnchorStyles.Left
+        LabelSheetmetalTemplate.AutoSize = True
+        LabelSheetmetalTemplate.Location = New Point(84, 242)
+        LabelSheetmetalTemplate.Name = "LabelSheetmetalTemplate"
+        LabelSheetmetalTemplate.Size = New Size(149, 15)
+        LabelSheetmetalTemplate.TabIndex = 13
+        LabelSheetmetalTemplate.Text = "Select sheetmetal template"
+        ' 
+        ' Label3
+        ' 
+        Label3.Anchor = AnchorStyles.Left
+        Label3.AutoSize = True
+        TableLayoutPanel1.SetColumnSpan(Label3, 2)
+        Label3.Location = New Point(3, 267)
+        Label3.Name = "Label3"
+        Label3.Size = New Size(88, 15)
+        Label3.TabIndex = 14
+        Label3.Text = "Property Cache"
+        ' 
         ' TableLayoutPanel2
         ' 
         TableLayoutPanel2.ColumnCount = 3
@@ -164,17 +218,17 @@ Partial Class FormPropertySearchOptions
         TableLayoutPanel2.Controls.Add(ButtonOK, 0, 0)
         TableLayoutPanel2.Controls.Add(ButtonHelp, 2, 0)
         TableLayoutPanel2.Dock = DockStyle.Fill
-        TableLayoutPanel2.Location = New Point(84, 308)
+        TableLayoutPanel2.Location = New Point(84, 378)
         TableLayoutPanel2.Name = "TableLayoutPanel2"
         TableLayoutPanel2.RowCount = 1
         TableLayoutPanel2.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        TableLayoutPanel2.Size = New Size(340, 40)
+        TableLayoutPanel2.Size = New Size(340, 48)
         TableLayoutPanel2.TabIndex = 7
         ' 
         ' ButtonCancel
         ' 
         ButtonCancel.Anchor = AnchorStyles.Bottom
-        ButtonCancel.Location = New Point(181, 14)
+        ButtonCancel.Location = New Point(181, 22)
         ButtonCancel.Name = "ButtonCancel"
         ButtonCancel.Size = New Size(75, 23)
         ButtonCancel.TabIndex = 0
@@ -184,7 +238,7 @@ Partial Class FormPropertySearchOptions
         ' ButtonOK
         ' 
         ButtonOK.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
-        ButtonOK.Location = New Point(100, 14)
+        ButtonOK.Location = New Point(100, 22)
         ButtonOK.Name = "ButtonOK"
         ButtonOK.Size = New Size(75, 23)
         ButtonOK.TabIndex = 1
@@ -194,61 +248,76 @@ Partial Class FormPropertySearchOptions
         ' ButtonHelp
         ' 
         ButtonHelp.Anchor = AnchorStyles.Bottom
-        ButtonHelp.Location = New Point(262, 14)
+        ButtonHelp.Location = New Point(262, 22)
         ButtonHelp.Name = "ButtonHelp"
         ButtonHelp.Size = New Size(75, 23)
         ButtonHelp.TabIndex = 2
         ButtonHelp.Text = "Help"
         ButtonHelp.UseVisualStyleBackColor = True
         ' 
-        ' CheckBoxCacheProperties
+        ' ButtonManualUpdateCache
         ' 
-        CheckBoxCacheProperties.Anchor = AnchorStyles.Left
-        CheckBoxCacheProperties.AutoSize = True
-        TableLayoutPanel1.SetColumnSpan(CheckBoxCacheProperties, 2)
-        CheckBoxCacheProperties.Location = New Point(3, 280)
-        CheckBoxCacheProperties.Name = "CheckBoxCacheProperties"
-        CheckBoxCacheProperties.Padding = New Padding(5, 0, 0, 0)
-        CheckBoxCacheProperties.Size = New Size(262, 19)
-        CheckBoxCacheProperties.TabIndex = 10
-        CheckBoxCacheProperties.Text = "Cache library file properties for faster search"
-        CheckBoxCacheProperties.UseVisualStyleBackColor = True
+        ButtonManualUpdateCache.Anchor = AnchorStyles.Left
+        ButtonManualUpdateCache.Location = New Point(3, 348)
+        ButtonManualUpdateCache.Name = "ButtonManualUpdateCache"
+        ButtonManualUpdateCache.Size = New Size(75, 23)
+        ButtonManualUpdateCache.TabIndex = 15
+        ButtonManualUpdateCache.Text = "Update"
+        ButtonManualUpdateCache.UseVisualStyleBackColor = True
         ' 
-        ' LabelAssemblyTemplate
+        ' LabelManuallyUpdateCache
         ' 
-        LabelAssemblyTemplate.Anchor = AnchorStyles.Left
-        LabelAssemblyTemplate.AutoSize = True
-        LabelAssemblyTemplate.Location = New Point(84, 192)
-        LabelAssemblyTemplate.Name = "LabelAssemblyTemplate"
-        LabelAssemblyTemplate.Size = New Size(140, 15)
-        LabelAssemblyTemplate.TabIndex = 11
-        LabelAssemblyTemplate.Text = "Select assembly template"
+        LabelManuallyUpdateCache.Anchor = AnchorStyles.Left
+        LabelManuallyUpdateCache.AutoSize = True
+        LabelManuallyUpdateCache.Location = New Point(84, 352)
+        LabelManuallyUpdateCache.Name = "LabelManuallyUpdateCache"
+        LabelManuallyUpdateCache.Size = New Size(152, 15)
+        LabelManuallyUpdateCache.TabIndex = 16
+        LabelManuallyUpdateCache.Text = "Update cache.  Last update:"
         ' 
-        ' LabelPartTemplate
+        ' ButtonSelectDirectories
         ' 
-        LabelPartTemplate.Anchor = AnchorStyles.Left
-        LabelPartTemplate.AutoSize = True
-        LabelPartTemplate.Location = New Point(84, 222)
-        LabelPartTemplate.Name = "LabelPartTemplate"
-        LabelPartTemplate.Size = New Size(112, 15)
-        LabelPartTemplate.TabIndex = 12
-        LabelPartTemplate.Text = "Select part template"
+        ButtonSelectDirectories.Location = New Point(3, 288)
+        ButtonSelectDirectories.Name = "ButtonSelectDirectories"
+        ButtonSelectDirectories.Size = New Size(75, 23)
+        ButtonSelectDirectories.TabIndex = 17
+        ButtonSelectDirectories.Text = "Directories"
+        ButtonSelectDirectories.UseVisualStyleBackColor = True
         ' 
-        ' LabelSheetmetalTemplate
+        ' ButtonSelectProperties
         ' 
-        LabelSheetmetalTemplate.Anchor = AnchorStyles.Left
-        LabelSheetmetalTemplate.AutoSize = True
-        LabelSheetmetalTemplate.Location = New Point(84, 252)
-        LabelSheetmetalTemplate.Name = "LabelSheetmetalTemplate"
-        LabelSheetmetalTemplate.Size = New Size(149, 15)
-        LabelSheetmetalTemplate.TabIndex = 13
-        LabelSheetmetalTemplate.Text = "Select sheetmetal template"
+        ButtonSelectProperties.Location = New Point(3, 318)
+        ButtonSelectProperties.Name = "ButtonSelectProperties"
+        ButtonSelectProperties.Size = New Size(75, 23)
+        ButtonSelectProperties.TabIndex = 18
+        ButtonSelectProperties.Text = "Properties"
+        ButtonSelectProperties.UseVisualStyleBackColor = True
+        ' 
+        ' Label4
+        ' 
+        Label4.Anchor = AnchorStyles.Left
+        Label4.AutoSize = True
+        Label4.Location = New Point(84, 292)
+        Label4.Name = "Label4"
+        Label4.Size = New Size(144, 15)
+        Label4.TabIndex = 19
+        Label4.Text = "Select directories to cache"
+        ' 
+        ' Label5
+        ' 
+        Label5.Anchor = AnchorStyles.Left
+        Label5.AutoSize = True
+        Label5.Location = New Point(84, 322)
+        Label5.Name = "Label5"
+        Label5.Size = New Size(142, 15)
+        Label5.TabIndex = 20
+        Label5.Text = "Select properties to cache"
         ' 
         ' FormPropertySearchOptions
         ' 
         AutoScaleDimensions = New SizeF(7F, 15F)
         AutoScaleMode = AutoScaleMode.Font
-        ClientSize = New Size(427, 351)
+        ClientSize = New Size(427, 429)
         Controls.Add(TableLayoutPanel1)
         Icon = CType(resources.GetObject("$this.Icon"), Icon)
         Name = "FormPropertySearchOptions"
@@ -274,8 +343,14 @@ Partial Class FormPropertySearchOptions
     Friend WithEvents SystemOrCustom As DataGridViewTextBoxColumn
     Friend WithEvents PropertyName As DataGridViewTextBoxColumn
     Friend WithEvents ButtonHelp As Button
-    Friend WithEvents CheckBoxCacheProperties As CheckBox
     Friend WithEvents LabelAssemblyTemplate As Label
     Friend WithEvents LabelPartTemplate As Label
     Friend WithEvents LabelSheetmetalTemplate As Label
+    Friend WithEvents Label3 As Label
+    Friend WithEvents ButtonManualUpdateCache As Button
+    Friend WithEvents LabelManuallyUpdateCache As Label
+    Friend WithEvents ButtonSelectDirectories As Button
+    Friend WithEvents ButtonSelectProperties As Button
+    Friend WithEvents Label4 As Label
+    Friend WithEvents Label5 As Label
 End Class

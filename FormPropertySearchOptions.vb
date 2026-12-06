@@ -43,20 +43,6 @@
         End Set
     End Property
 
-    Private _CacheProperties As Boolean
-    Public Property CacheProperties As Boolean
-        Get
-            Return _CacheProperties
-        End Get
-        Set(value As Boolean)
-            _CacheProperties = value
-            If Me.TableLayoutPanel1 IsNot Nothing Then
-                CheckBoxCacheProperties.Checked = CacheProperties
-            End If
-        End Set
-    End Property
-
-
 
     Public Sub New(_FMain As Form_Main)
 
@@ -74,7 +60,6 @@
         AssemblyTemplate = FMain.AssemblyTemplate
         PartTemplate = FMain.PartTemplate
         SheetmetalTemplate = FMain.SheetmetalTemplate
-        Me.CacheProperties = FMain.CacheProperties
 
         PropertiesToSearchList = FMain.PropertiesToSearchList
 
@@ -91,6 +76,18 @@
         Else
             PropertiesToSearchList = New List(Of String)
         End If
+
+        Dim UP As New UtilsPreferences
+
+        Dim Filename As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
+
+        If Filename = "" Then
+            Me.LabelManuallyUpdateCache.Text = "Update cache manually.  Last update: NA"
+        Else
+            Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+            Me.LabelManuallyUpdateCache.Text = $"Update cache manually.  Last update: {LastUpdate}"
+        End If
+
 
     End Sub
 
@@ -130,13 +127,13 @@
     End Sub
 
     Private Sub ButtonOK_Click(sender As Object, e As EventArgs) Handles ButtonOK.Click
-        PropertiesData.Populate({AssemblyTemplate, PartTemplate, SheetmetalTemplate}.ToList)
+
+        PropertiesData.Populate({AssemblyTemplate, PartTemplate, SheetmetalTemplate}.ToList, MaterialTable:="")
 
         FMain.PropertiesData = PropertiesData
         FMain.AssemblyTemplate = AssemblyTemplate
         FMain.PartTemplate = PartTemplate
         FMain.SheetmetalTemplate = SheetmetalTemplate
-        FMain.CacheProperties = Me.CacheProperties
 
         PropertiesToSearchList.Clear()
 
@@ -175,7 +172,32 @@
         System.Diagnostics.Process.Start(Info)
     End Sub
 
-    Private Sub CheckBoxCacheProperties_CheckedChanged(sender As Object, e As EventArgs) Handles CheckBoxCacheProperties.CheckedChanged
-        Me.CacheProperties = CheckBoxCacheProperties.Checked
+    Private Sub ButtonManualUpdateCache_Click(sender As Object, e As EventArgs) Handles ButtonManualUpdateCache.Click
+
+        Dim ActiveFileExtensionsList As New List(Of String)
+        ActiveFileExtensionsList.AddRange({"*.asm", "*.par", "*.psm"})
+
+        Dim FoundFiles As New List(Of String)
+        FoundFiles.AddRange(FileIO.FileSystem.GetFiles(FMain.LibraryDirectory,
+                                FileIO.SearchOption.SearchAllSubDirectories,
+                                ActiveFileExtensionsList.ToArray))
+
+        If FMain.PropertiesCache Is Nothing Then
+            FMain.PropertiesCache = New HCPropertiesCache(FMain)
+        End If
+
+        FMain.PropertiesCache.Update(FoundFiles, New Logger("CacheLogger", Nothing))
+
+        Dim UP As New UtilsPreferences
+
+        Dim Filename As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
+
+        If Filename = "" Then
+            Me.LabelManuallyUpdateCache.Text = "Update cache.  Last update: NA"
+        Else
+            Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+            Me.LabelManuallyUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
+        End If
+
     End Sub
 End Class

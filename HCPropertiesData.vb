@@ -1,7 +1,7 @@
 ﻿Option Strict On
 
-Imports System.Reflection
-Imports Newtonsoft.Json
+'Imports System.Reflection
+'Imports Newtonsoft.Json
 
 Public Class HCPropertiesData
 
@@ -20,7 +20,7 @@ Public Class HCPropertiesData
         If Not Infile = "" Then
             Dim JSONString As String = IO.File.ReadAllText(Infile)
 
-            Dim tmpList As List(Of String) = JsonConvert.DeserializeObject(Of List(Of String))(JSONString)
+            Dim tmpList As List(Of String) = Newtonsoft.Json.JsonConvert.DeserializeObject(Of List(Of String))(JSONString)
 
             For Each PropertyDataJSON As String In tmpList
                 Dim tmpPropertyData As New PropertyData
@@ -30,10 +30,10 @@ Public Class HCPropertiesData
                 Catch ex As Exception
                     Items.Clear()
 
-                    Dim s As String = String.Format("Unable to load saved Property information.{0}", vbCrLf)
-                    s = String.Format("{0}Reported error: {1}{2}", s, ex.Message, vbCrLf)
-                    s = String.Format("{0}Please rerun Update on the Configuration Tab -- Templates Page", s)
-                    MsgBox(ex.Message)
+                    Dim s As String = $"Unable to load saved Property information.{vbCrLf}"
+                    s = $"{s}Exception: {ex.Message}{vbCrLf}"
+                    s = $"{s}Please rerun Update on the Configuration Tab -- Templates Page"
+                    MsgBox(s)
                     Exit Sub
 
                 End Try
@@ -57,7 +57,7 @@ Public Class HCPropertiesData
             tmpList.Add(Item.ToJSON)
         Next
 
-        JSONString = JsonConvert.SerializeObject(tmpList)
+        JSONString = Newtonsoft.Json.JsonConvert.SerializeObject(tmpList)
 
         IO.File.WriteAllText(Outfile, JSONString)
 
@@ -95,6 +95,35 @@ Public Class HCPropertiesData
         Next
 
         Return AvailableList
+    End Function
+
+    Public Function GetPropertyData(
+        PropertySetName As String,
+        PropertyName As String
+        ) As PropertyData
+
+        If Not (PropertySetName.ToLower = "system" Or PropertySetName.ToLower = "custom") Then
+            Return Nothing
+        End If
+
+        Dim PropertySetNameConstant As PropertyData.PropertySetNameConstants
+        Select Case PropertySetName.ToLower
+            Case "system"
+                PropertySetNameConstant = PropertyData.PropertySetNameConstants.System
+            Case "custom"
+                PropertySetNameConstant = PropertyData.PropertySetNameConstants.Custom
+        End Select
+
+        Dim tmpProperty As PropertyData = Nothing
+
+        For Each Item As PropertyData In Me.Items
+            If Item.PropertySetName = PropertySetNameConstant And Item.Name.ToLower = PropertyName.ToLower Then
+                tmpProperty = Item
+                Exit For
+            End If
+        Next
+
+        Return tmpProperty
     End Function
 
     Public Function GetPropertyData(
@@ -153,7 +182,8 @@ Public Class HCPropertiesData
     Private Function UpdateFromTemplates(
          TemplateList As List(Of String),
          tmpItems As List(Of PropertyData),
-         KnownSystemProps As List(Of String)
+         KnownSystemProps As List(Of String),
+         MaterialTable As String
          ) As List(Of PropertyData)
 
         ' ###### PROCESS TEMPLATES FOR CUSTOM PROPERTIES AND LOCALIZED NAMES ######
@@ -194,7 +224,7 @@ Public Class HCPropertiesData
             Try
                 PropertySets.Open(TemplateName, OpenReadOnly)
             Catch ex As Exception
-                MsgBox(String.Format("Could not open template '{0}'", TemplateName), vbOKOnly)
+                MsgBox($"Could not open template '{TemplateName}'.  Exception: {ex.Message}", vbOKOnly)
                 Return Nothing
             End Try
 
@@ -224,9 +254,10 @@ Public Class HCPropertiesData
                         Prop = CType(PropertySet.Item(i), SolidEdgeFileProperties.Property)
                         PropName = Prop.Name
                         PropID = Prop.ID
+
                     Catch ex As Exception
                         Dim s = "Error building PropertiesData: "
-                        s = String.Format("{0} PropertySetName '{1}', Item Number '{2}', PropName '{3}'", s, PropertySetActualName, PropID, PropName)
+                        s = $"{s} PropertySetName '{PropertySetActualName}', Item Number '{PropID}', PropName '{PropName}'.  Exception: {ex.Message}"
                         MsgBox(s, vbOKOnly)
                     End Try
 
@@ -268,7 +299,6 @@ Public Class HCPropertiesData
                         If tf Then
 
                             tmpPropertyData = New PropertyData
-                            tmpItems.Add(tmpPropertyData)
 
                             tmpPropertyData.Name = PropName
                             tmpPropertyData.PropertySetName = PropertySetHousekeeperName
@@ -297,9 +327,13 @@ Public Class HCPropertiesData
                                 Case "DateTime"
                                     tmpPropertyData.TypeName = PropertyData.TypeNameConstants._DateTime
                                 Case Else
-                                    Dim s As String = String.Format("In PropertiesDataPopulate, PropTypeName '{0}' not recognized", PropTypeName)
+                                    Dim s As String = $"In PropertiesDataPopulate, PropTypeName '{PropTypeName}' not recognized"
                                     MsgBox(s, vbOKOnly)
                             End Select
+
+                            tmpItems.Add(tmpPropertyData)
+
+
                         End If
                     End If
 
@@ -308,10 +342,83 @@ Public Class HCPropertiesData
 
         Next
 
-        Return tmpItems
+
+        ''###### PROCESS MATERIAL CUSTOM PROPERTIES ######
+
+        'If IO.File.Exists(MaterialTable) Then
+        '    Dim SSMatTable As HCStructuredStorageDoc = Nothing
+        '    Dim CustomMaterialProperties As List(Of String)
+        '    Dim CustomMaterialPropertiesTypes As List(Of String)
+
+        '    Try
+        '        SSMatTable = New HCStructuredStorageDoc(MaterialTable)
+        '        SSMatTable.ReadMaterialTable()
+        '    Catch ex As Exception
+        '        If SSMatTable IsNot Nothing Then SSMatTable.Close()
+        '    End Try
+
+        '    If SSMatTable IsNot Nothing Then
+        '        CustomMaterialProperties = SSMatTable.GetMaterialCustomProps
+        '        CustomMaterialPropertiesTypes = SSMatTable.GetMaterialCustomPropsTypes
+        '        Dim PropertySetActualName As String = "MechanicalModeling"
+
+        '        For i = 0 To CustomMaterialProperties.Count - 1
+        '            PropName = CustomMaterialProperties(i)
+        '            Dim PropTypeName As String = CustomMaterialPropertiesTypes(i)
+
+        '            tmpPropertyData = GetPropertyData(PropName, tmpItems)
+
+        '            If tmpPropertyData Is Nothing Then
+        '                tmpPropertyData = New PropertyData
+
+        '                tmpPropertyData.Name = PropName
+        '                tmpPropertyData.PropertySetName = PropertyData.PropertySetNameConstants.System
+        '                tmpPropertyData.EnglishName = PropName
+        '                tmpPropertyData.SSName = PropName
+        '                tmpPropertyData.PropertySetActualName = PropertySetActualName
+        '                tmpPropertyData.PropID = -1
+        '                tmpPropertyData.PropertySource = PropertyData.PropertySourceConstants.Auto
+        '                tmpPropertyData.FavoritesListIdx = -1
+
+        '                Select Case PropTypeName
+        '                    Case "String"
+        '                        tmpPropertyData.TypeName = PropertyData.TypeNameConstants._String
+        '                    Case "Double"
+        '                        tmpPropertyData.TypeName = PropertyData.TypeNameConstants._Double
+        '                    Case Else
+        '                        Dim s As String = String.Format("In PropertiesDataPopulate, PropTypeName '{0}' not recognized", PropTypeName)
+        '                        MsgBox(s, vbOKOnly)
+        '                End Select
+
+        '                tmpItems.Add(tmpPropertyData)
+
+
+        '            End If
+        '        Next
+        '    End If
+
+        '    If SSMatTable IsNot Nothing Then SSMatTable.Close()
+        'End If
+
+
+        Dim tmptmpItems As New List(Of PropertyData)
+        For Each Item As PropertyData In tmpItems
+            If Not Item.Name.Contains("PotentialCustomMaterial_") Then ' Unpopulated custom material names will contain the string.  Skip those.
+                If Item.EnglishName.Contains("PotentialCustomMaterial_") Then
+                    Item.EnglishName = Item.Name
+                    Item.PropID = -1
+                End If
+                tmptmpItems.Add(Item)
+            End If
+        Next
+
+        Return tmptmpItems
+
+        'Return tmpItems
+
     End Function
 
-    Public Sub Populate(TemplateList As List(Of String))
+    Public Sub Populate(TemplateList As List(Of String), MaterialTable As String)
 
         Dim tmpItems As New List(Of PropertyData)
 
@@ -329,6 +436,7 @@ Public Class HCPropertiesData
         PropertySetActualNames.AddRange({"ProjectInformation", "MechanicalModeling"})
         ' Do Custom last to deal with duplicates
         PropertySetActualNames.Add("Custom")
+
         Dim PropID As Integer
         Dim PropName As String
 
@@ -336,19 +444,26 @@ Public Class HCPropertiesData
         ' ###### GET KNOWN SYSTEM PROPERTIES ######
 
         For Each PropertySetActualName In PropertySetActualNames
-            For PropID = 0 To 50  ' Current max not including Custom is 27
+            For PropID = 0 To 2500  ' Current max not including Custom is 27
                 tmpPropertyData = New PropertyData(PropertySetActualName, PropID)
                 If tmpPropertyData.Name IsNot Nothing Then
                     tmpItems.Add(tmpPropertyData)
                     KnownSystemProps.Add(tmpPropertyData.Name)
                 End If
             Next
+            'For PropID = 0 To 500  ' Current max not including Custom is 27
+            '    tmpPropertyData = New PropertyData(PropertySetActualName, PropID)
+            '    If tmpPropertyData.Name IsNot Nothing Then
+            '        tmpItems.Add(tmpPropertyData)
+            '        KnownSystemProps.Add(tmpPropertyData.Name)
+            '    End If
+            'Next
         Next
 
 
         '' ###### PROCESS TEMPLATES FOR CUSTOM PROPERTIES AND LOCALIZED NAMES ######
 
-        tmpItems = UpdateFromTemplates(TemplateList, tmpItems, KnownSystemProps)
+        tmpItems = UpdateFromTemplates(TemplateList, tmpItems, KnownSystemProps, MaterialTable)
 
         If tmpItems Is Nothing Then
             Exit Sub
@@ -441,6 +556,18 @@ Public Class HCPropertiesData
 
     End Sub
 
+    Public Sub DeleteProp(PropName As String)
+        Dim tmpItems As New List(Of PropertyData)
+
+        For Each Item As PropertyData In Me.Items
+            If Not Item.Name = PropName Then
+                tmpItems.Add(Item)
+            End If
+        Next
+
+        Me.Items = tmpItems
+    End Sub
+
     Public Sub AddProp(
         PropertySetActualName As String,
         PropertyName As String,
@@ -480,13 +607,14 @@ Public Class HCPropertiesData
             tmpPropertyData.EnglishName = EnglishName
             tmpPropertyData.PropertySource = PropertyData.PropertySourceConstants.Manual
             tmpPropertyData.FavoritesListIdx = FavoritesListIdx
+            tmpPropertyData.SSName = ""
             tmpPropertyData.TypeName = PropertyData.TypeNameConstants._Unknown
 
         Else
             OriginalPropertySet = tmpPropertyData.PropertySetName
             If Not PropertySet = OriginalPropertySet Then
-                s = String.Format("The list already contains '{0}' in the '{1}' property set. ", PropertyName, OriginalPropertySet)
-                s = String.Format("{0}Do you want to add the new property set '{1}'?", s, PropertySet)
+                s = $"The list already contains '{PropertyName}' in the '{OriginalPropertySet}' property set. "
+                s = $"{s}Do you want to add the new property set '{PropertySet}'?"
                 Dim Result As MsgBoxResult = MsgBox(s, vbYesNo)
                 If Result = vbYes Then
                     tmpPropertyData.IsDuplicate = True
@@ -495,8 +623,8 @@ Public Class HCPropertiesData
                     tmpPropertyData.FavoritesListIdx = FavoritesListIdx
                 End If
             Else
-                s = String.Format("The list already contains '{0}' in the '{1}' property set. ", PropertyName, OriginalPropertySet)
-                s = String.Format("{0}Adding that one instead.", s)
+                s = $"The list already contains '{PropertyName}' in the '{OriginalPropertySet}' property set. "
+                s = $"{s}Adding that one instead."
                 MsgBox(s, vbOKOnly)
             End If
         End If
@@ -589,7 +717,7 @@ Public Class HCPropertiesData
                                 Prop = CType(PropertySet.Item(i), SolidEdgeFileProperties.Property)
                                 PropName = Prop.Name
                                 Dim ID = Prop.ID
-                                Dim s As String = String.Format("{0},{1},{2}", PropertySet.Name, ID, PropName)
+                                Dim s As String = $"{PropertySet.Name},{ID},{PropName}"
                                 If Not tmpEnglishNames.Contains(s) Then tmpEnglishNames.Add(s)
                             Next
                             For Each s As String In tmpEnglishNames
@@ -1007,13 +1135,64 @@ Public Class PropertyData
                         Me.Name = Me.EnglishName
                         Me.SSName = ""
                         Me.TypeName = TypeNameConstants._String
+
+                    Case 2001
+                        Me.EnglishName = "PotentialCustomMaterial_01"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2002
+                        Me.EnglishName = "PotentialCustomMaterial_02"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2003
+                        Me.EnglishName = "PotentialCustomMaterial_03"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2004
+                        Me.EnglishName = "PotentialCustomMaterial_04"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2005
+                        Me.EnglishName = "PotentialCustomMaterial_05"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2006
+                        Me.EnglishName = "PotentialCustomMaterial_06"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2007
+                        Me.EnglishName = "PotentialCustomMaterial_07"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2008
+                        Me.EnglishName = "PotentialCustomMaterial_08"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2009
+                        Me.EnglishName = "PotentialCustomMaterial_09"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
+                    Case 2010
+                        Me.EnglishName = "PotentialCustomMaterial_10"
+                        Me.Name = Me.EnglishName
+                        Me.SSName = ""
+                        Me.TypeName = TypeNameConstants._String
                 End Select
 
             Case "Custom"
                 ' Nothing to do here
 
             Case Else
-                MsgBox(String.Format("In HCPropertiesData.New PropertyData: PropertySetActualName '{0}' not recognized", Me.PropertySetActualName))
+                MsgBox($"In HCPropertiesData.New PropertyData: PropertySetActualName '{Me.PropertySetActualName}' not recognized")
 
         End Select
 
@@ -1037,10 +1216,10 @@ Public Class PropertyData
         tmpDict("IsDuplicate") = CStr(Me.IsDuplicate)
 
         If Not CheckJSONDict(tmpDict) Then
-            MsgBox(String.Format("{0}: Missing property names in JSON dictionary", Me.ToString))
+            MsgBox($"{Me.ToString}: Missing property names in JSON dictionary")
             JSONString = ""
         Else
-            JSONString = JsonConvert.SerializeObject(tmpDict)
+            JSONString = Newtonsoft.Json.JsonConvert.SerializeObject(tmpDict)
         End If
 
         Return JSONString
@@ -1050,10 +1229,10 @@ Public Class PropertyData
 
         Dim tmpDict As Dictionary(Of String, String)
 
-        tmpDict = JsonConvert.DeserializeObject(Of Dictionary(Of String, String))(JSONString)
+        tmpDict = Newtonsoft.Json.JsonConvert.DeserializeObject(Of Dictionary(Of String, String))(JSONString)
 
         If Not CheckJSONDict(tmpDict) Then
-            Throw New Exception(String.Format("{0}: Missing property names in JSON dictionary", Me.ToString))
+            Throw New Exception($"{Me.ToString}: Missing property names in JSON dictionary")
         End If
 
         Try
@@ -1076,10 +1255,10 @@ Public Class PropertyData
     Private Function CheckJSONDict(JSONDict As Dictionary(Of String, String)) As Boolean
         Dim Proceed As Boolean = True
 
-        Dim PropInfos() As PropertyInfo = Me.GetType.GetProperties()
+        Dim PropInfos() As Reflection.PropertyInfo = Me.GetType.GetProperties()
 
         ' Check for missing info
-        For Each PropInfo As PropertyInfo In PropInfos
+        For Each PropInfo As Reflection.PropertyInfo In PropInfos
             If Not JSONDict.Keys.Contains(PropInfo.Name) Then
                 Proceed = False
                 Exit For

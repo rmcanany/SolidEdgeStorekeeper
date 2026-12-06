@@ -4,7 +4,7 @@ Imports Newtonsoft.Json
 
 Public Class HCPropertiesCache
 
-    Public Property Items As List(Of FileCache)
+    Public Property Items As Dictionary(Of String, FileCache)
 
     Private Property PropertiesData As HCPropertiesData
     Private Property FMain As Form_Main
@@ -13,27 +13,41 @@ Public Class HCPropertiesCache
         Me.FMain = _FMain
 
         Me.PropertiesData = Me.FMain.PropertiesData
-        Me.Items = New List(Of FileCache)
+        Me.Items = New Dictionary(Of String, FileCache)(StringComparer.OrdinalIgnoreCase)
+        LoadCache()
 
-        '###### Load saved PropertiesCache, if any ######
+    End Sub
 
+    Private Sub LoadCache()
         Dim UP As New UtilsPreferences
         Dim Infile As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
 
-        If Not Infile = "" Then
+        If Infile = "" Then
+
+        Else
+
             Dim JSONString As String = IO.File.ReadAllText(Infile)
 
-            Dim tmpList As List(Of String) = JsonConvert.DeserializeObject(Of List(Of String))(JSONString)
-
-            For Each PropertyCacheJSON As String In tmpList
+            ' Items are now a Dictionary(Of String, FileCache).  They were previously a List(Of FileCache).
+            ' Need to deal with a legacy list.
+            Dim tmpDict As Dictionary(Of String, String) = Nothing
+            Dim ItemsAlreadyPopulated As Boolean = False
+            Try
+                tmpDict = JsonConvert.DeserializeObject(Of Dictionary(Of String, String))(JSONString)
+            Catch ex As Exception
                 Try
-                    Items.Add(New FileCache(PropertyCacheJSON))
+                    Dim tmpList As List(Of String) = JsonConvert.DeserializeObject(Of List(Of String))(JSONString)
+                    For Each FileCacheJson As String In tmpList
+                        Dim tmpFileCache As FileCache = New FileCache(FileCacheJson)
+                        Dim Filename As String = tmpFileCache.Filename
+                        Me.Items(Filename) = tmpFileCache
 
-                    Dim tmpFilename As String = Items(Items.Count - 1).Filename
-                    Me.FMain.TextBoxStatus.Text = $"Retreiving cached properties {IO.Path.GetFileName(tmpFilename)}"
-                    System.Windows.Forms.Application.DoEvents()
+                        Me.FMain.TextBoxStatus.Text = $"Retreiving cached properties {IO.Path.GetFileName(Filename)}"
+                        System.Windows.Forms.Application.DoEvents()
 
-                Catch ex As Exception
+                    Next
+                    ItemsAlreadyPopulated = True
+                Catch ex2 As Exception
                     Items.Clear()
 
                     Dim s As String = String.Format("Unable to load cached Property information.{0}", vbCrLf)
@@ -41,9 +55,31 @@ Public Class HCPropertiesCache
                     MsgBox(ex.Message)
                     Exit Sub
                 End Try
-            Next
-        End If
+            End Try
 
+            If Not ItemsAlreadyPopulated AndAlso tmpDict IsNot Nothing Then
+                Dim Count As Integer = 0
+                Dim Total As Integer = tmpDict.Keys.Count
+                For Each Filename As String In tmpDict.Keys
+                    Try
+                        Dim PropertyCacheJSON As String = tmpDict(Filename)
+                        Items(Filename) = New FileCache(PropertyCacheJSON)
+
+                        Me.FMain.TextBoxStatus.Text = $"Retreiving cached properties {Count}/{Total} {IO.Path.GetFileName(Filename)}"
+                        System.Windows.Forms.Application.DoEvents()
+
+                        Count += 1
+                    Catch ex As Exception
+                        Items.Clear()
+
+                        Dim s As String = String.Format("Unable to load cached Property information.{0}", vbCrLf)
+                        s = String.Format("{0}Reported error: {1}{2}", s, ex.Message, vbCrLf)
+                        MsgBox(ex.Message)
+                        Exit Sub
+                    End Try
+                Next
+            End If
+        End If
     End Sub
 
     Public Sub Save()
@@ -51,13 +87,22 @@ Public Class HCPropertiesCache
         Dim Outfile As String = UP.GetPropertiesCacheFilename(CheckExisting:=False)
 
         Dim JSONString As String
-        Dim tmpList As New List(Of String)
+        'Dim tmpList As New List(Of String)
 
-        For Each Item As FileCache In Me.Items
-            tmpList.Add(Item.ToJSON)
+        'For Each Item As FileCache In Me.Items
+        '    tmpList.Add(Item.ToJSON)
+        'Next
+
+        'JSONString = JsonConvert.SerializeObject(tmpList)
+
+        Dim tmpDict As New Dictionary(Of String, String)
+
+        For Each Filename In Me.Items.Keys
+            Dim tmpFileCache As FileCache = Items(Filename)
+            tmpDict(Filename) = tmpFileCache.ToJSON
         Next
 
-        JSONString = JsonConvert.SerializeObject(tmpList)
+        JSONString = JsonConvert.SerializeObject(tmpDict)
 
         IO.File.WriteAllText(Outfile, JSONString)
 
@@ -82,8 +127,6 @@ Public Class HCPropertiesCache
                 Dim TimeDiff = (SystemModifiedDate - tmpFileCache.ModifiedDate).TotalSeconds
                 TimeDiff = Math.Abs(TimeDiff)
                 If TimeDiff < 1 Then
-                    ' No action needed
-                    'SSDoc.Close()
                     Continue For
                 End If
 
@@ -110,6 +153,11 @@ Public Class HCPropertiesCache
                         Case Else
 
                     End Select
+
+                    Dim PropFormula As String = $"{PropertySetName}.{PropertyData.EnglishName}"
+                    If Not FMain.PropertiesToSearchList.Contains(PropFormula) Then
+                        Continue For
+                    End If
 
                     Dim NewValue = SSDoc.GetPropValue(PropertySetName, PropertyData.EnglishName)
                     If NewValue IsNot Nothing Then
@@ -143,7 +191,8 @@ Public Class HCPropertiesCache
 
                 tmpFileCache = New FileCache(Filename, SystemModifiedDate)
                 tmpFileCache.PopulateProps(SSDoc)
-                Me.Items.Add(tmpFileCache)
+                'Me.Items.Add(tmpFileCache)
+                Me.Items(Filename) = tmpFileCache
             End If
 
             If SSDoc IsNot Nothing Then SSDoc.Close()
@@ -152,17 +201,26 @@ Public Class HCPropertiesCache
 
         ' Check for files in the cache that are not in the file list
 
-        For i = Me.Items.Count - 1 To 0 Step -1
-            Dim tmpFilename As String = Me.Items(i).Filename
+        'For i = Me.Items.Count - 1 To 0 Step -1
+        '    Dim tmpFilename As String = Me.Items(i).Filename
 
-            Me.FMain.TextBoxStatus.Text = $"Check for unused files {IO.Path.GetFileName(tmpFilename)}"
-            System.Windows.Forms.Application.DoEvents()
+        '    Me.FMain.TextBoxStatus.Text = $"Check for unused files {IO.Path.GetFileName(tmpFilename)}"
+        '    System.Windows.Forms.Application.DoEvents()
 
-            If Not Filenames.Contains(Me.Items(i).Filename) Then
-                Items.RemoveAt(i)
-            End If
+        '    If Not Filenames.Contains(Me.Items(i).Filename) Then
+        '        Items.RemoveAt(i)
+        '    End If
+        'Next
+
+        Dim FilesToRemove As New List(Of String)
+
+        For Each Filename As String In Me.Items.Keys
+            If Not Filenames.Contains(Filename) Then FilesToRemove.Add(Filename)
         Next
 
+        For Each Filename In FilesToRemove
+            Me.Items.Remove(Filename)
+        Next
 
         If Success Then Save()
 
@@ -170,19 +228,28 @@ Public Class HCPropertiesCache
     End Function
 
     Public Function GetPropType(Filename As String, PropName As String) As String
-        Dim TypeName As String = Nothing
+        Dim TypeName As String = ""
 
         PropName = PropName.ToLower
 
-        For Each PropertyCache As FileCache In Items
-            For Each PropCache As PropCache In PropertyCache.PropCaches
+        'For Each PropertyCache As FileCache In Items
+        '    For Each PropCache As PropCache In PropertyCache.PropCaches
+        '        If PropName = PropCache.EnglishName.ToLower Then
+        '            TypeName = PropCache.TypeName
+        '            Exit For
+        '        End If
+        '    Next
+        '    If TypeName IsNot Nothing Then Exit For
+        'Next
+
+        If Me.Items.ContainsKey(Filename) Then
+            For Each PropCache As PropCache In Me.Items(Filename).PropCaches
                 If PropName = PropCache.EnglishName.ToLower Then
                     TypeName = PropCache.TypeName
                     Exit For
                 End If
             Next
-            If TypeName IsNot Nothing Then Exit For
-        Next
+        End If
 
         Return TypeName
     End Function
@@ -202,9 +269,6 @@ Public Class HCPropertiesCache
                 End If
             Next
         End If
-        'For Each PropertyCache As FileCache In Items
-        '    If Value IsNot Nothing Then Exit For
-        'Next
 
         Return Value
     End Function
@@ -212,27 +276,34 @@ Public Class HCPropertiesCache
     Private Function GetFileCache(Filename As String) As FileCache
         Dim tmpFileCache As FileCache = Nothing
 
-        For Each FileCache As FileCache In Items
-            If FileCache.Filename = Filename Then
-                tmpFileCache = FileCache
-                Exit For
-            End If
-        Next
+        'For Each FileCache As FileCache In Items
+        '    If FileCache.Filename = Filename Then
+        '        tmpFileCache = FileCache
+        '        Exit For
+        '    End If
+        'Next
+
+        If Me.Items.ContainsKey(Filename) Then
+            tmpFileCache = Me.Items(Filename)
+        End If
 
         Return tmpFileCache
     End Function
 
     Private Function ContainsFilename(Filename As String) As Boolean
-        Dim Contains As Boolean = False
+        'Dim Contains As Boolean = False
 
-        For Each FileCache As FileCache In Items
-            If FileCache.Filename = Filename Then
-                Contains = True
-            End If
-        Next
+        'For Each FileCache As FileCache In Items
+        '    If FileCache.Filename = Filename Then
+        '        Contains = True
+        '    End If
+        'Next
 
-        Return Contains
+        'Return Contains
+
+        Return Me.Items.ContainsKey(Filename)
     End Function
+
 End Class
 
 Public Class FileCache
