@@ -69,11 +69,12 @@ Public Class HCPropertiesCache
             If Not ItemsAlreadyPopulated AndAlso tmpDict IsNot Nothing Then
                 Dim Count As Integer = 0
                 Dim Total As Integer = tmpDict.Keys.Count
+
                 For Each Filename As String In tmpDict.Keys
                     If FileInCacheDirectories(Filename) Then
                         Try
-                            Dim PropertyCacheJSON As String = tmpDict(Filename)
-                            Items(Filename) = New FileCache(PropertyCacheJSON)
+                            Dim FileCacheJSON As String = tmpDict(Filename)
+                            Items(Filename) = New FileCache(FileCacheJSON)
 
                             Me.FMain.TextBoxStatus.Text = $"Loading cache {Count}/{Total} {IO.Path.GetFileName(Filename)}"
                             System.Windows.Forms.Application.DoEvents()
@@ -91,6 +92,7 @@ Public Class HCPropertiesCache
                 Next
             End If
         End If
+
     End Sub
 
     Public Sub Save()
@@ -144,6 +146,7 @@ Public Class HCPropertiesCache
                 Try
                     SSDoc = New HCStructuredStorageDoc(Filename, _OpenReadWrite:=False)
                     SSDoc.ReadProperties(Me.PropertiesData)
+
                 Catch ex As Exception
                     If SSDoc IsNot Nothing Then SSDoc.Close()
                     Success = False
@@ -493,7 +496,7 @@ Public Class PropCache
                 Me.TypeName = ""
             End If
 
-            If tmpDict("Value") Is Nothing Then
+            If String.IsNullOrWhiteSpace(tmpDict("Value")) Then
                 Me.Value = ""
             Else
                 Select Case Me.TypeName.ToLower

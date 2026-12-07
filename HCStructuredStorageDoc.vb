@@ -621,10 +621,10 @@ Public Class HCStructuredStorageDoc
 
         Dim PropTuples As New List(Of Tuple(Of String, String, String, Object))
         Dim PropTuple As Tuple(Of String, String, String, Object)
-        Dim TypeName As String = Nothing
 
         For Each _PropSet As PropertySet In Me.PropSets.Items
             For Each _Prop As Prop In _PropSet.Items
+                Dim TypeName As String = Nothing
                 Select Case _Prop.VTType
                     Case = OpenMcdf.Ole.VTPropertyType.VT_BOOL
                         TypeName = "boolean"
@@ -636,6 +636,8 @@ Public Class HCStructuredStorageDoc
                         TypeName = "datetime"
                     Case = OpenMcdf.Ole.VTPropertyType.VT_R8
                         TypeName = "double"
+                    Case Else ' Skip unneeded codepage, Byte, and others
+                        Continue For
                 End Select
 
                 PropTuple = Tuple.Create(_PropSet.Name, _Prop.Name, TypeName, _Prop.Value)
