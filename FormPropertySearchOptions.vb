@@ -178,9 +178,15 @@
         ActiveFileExtensionsList.AddRange({"*.asm", "*.par", "*.psm"})
 
         Dim FoundFiles As New List(Of String)
-        FoundFiles.AddRange(FileIO.FileSystem.GetFiles(FMain.LibraryDirectory,
+        For Each Dirname As String In FMain.PropertyCacheDirectories
+            If IO.Directory.Exists(Dirname) Then
+                FoundFiles.AddRange(FileIO.FileSystem.GetFiles(Dirname,
                                 FileIO.SearchOption.SearchAllSubDirectories,
                                 ActiveFileExtensionsList.ToArray))
+            Else
+                ' TODO: Look at using a logger for errors.  PropertiesCache.Update already needs one.
+            End If
+        Next
 
         If FMain.PropertiesCache Is Nothing Then
             FMain.PropertiesCache = New HCPropertiesCache(FMain)
@@ -197,6 +203,16 @@
         Else
             Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
             Me.LabelManuallyUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
+        End If
+
+    End Sub
+
+    Private Sub ButtonSelectDirectories_Click(sender As Object, e As EventArgs) Handles ButtonSelectDirectories.Click
+
+        Dim FPCD As New FormPropertyCacheDirectories(FMain)
+
+        If FPCD.ShowDialog = DialogResult.OK Then
+            FMain.PropertyCacheDirectories = FPCD.PropertyCacheDirectories
         End If
 
     End Sub

@@ -666,6 +666,66 @@ Public Class UtilsCommon
         Return FaceStyle
     End Function
 
+    Public Function RemoveNestedFolders(InFolders As List(Of String)) As List(Of String)
+
+        ' Sorts the list
+        ' [
+        '   c:\
+        '   c:\data
+        '   c:\data\projects
+        '   c:\data\projects\project1
+        '   c:\data\projects\project111
+        '   c:\data\standard_parts
+        '   d:\other
+        '   d:\other\something
+        ' ]
+        ' Adds the first entry to the output list.
+        ' Checks if each subsequent entry contains any entry in the output list.
+        ' eg, "c:\data\projects\".StartsWith("c:\data\")
+        ' If not, it is added.
+
+        Dim tmpFolders As New List(Of String)
+        Dim OutFolders As New List(Of String)
+
+        If InFolders.Count < 2 Then
+            Return InFolders
+        End If
+
+        For Each Dirname In InFolders
+            If Dirname.EndsWith("\") Then  ' Deal with pre-existing trailing backslash, eg 'c:\'
+                Dirname = Dirname.Remove(Dirname.Length - 1)
+            End If
+            Dirname = $"{Dirname}\"
+            'Dirname = Dirname.ToLower
+            If Not tmpFolders.Contains(Dirname, StringComparer.OrdinalIgnoreCase) Then tmpFolders.Add(Dirname)
+        Next
+
+        tmpFolders.Sort(StringComparer.OrdinalIgnoreCase)
+
+        OutFolders.Add(tmpFolders(0))
+
+        For i = 1 To tmpFolders.Count - 1
+            Dim IsChildFolder As Boolean = False
+            For Each OutFolder As String In OutFolders
+                If tmpFolders(i).StartsWith(OutFolder, StringComparison.OrdinalIgnoreCase) Then  ' eg, "c:\data\projects\".StartsWith("c:\data\")
+                    IsChildFolder = True
+                    Exit For
+                End If
+            Next
+            If Not IsChildFolder Then
+                OutFolders.Add(tmpFolders(i))
+            End If
+        Next
+
+        For i = 0 To OutFolders.Count - 1
+            If Not OutFolders(i).EndsWith(":\") Then
+                OutFolders(i) = OutFolders(i).Remove(OutFolders(i).Length - 1)
+            End If
+        Next
+
+        Return OutFolders
+    End Function
+
 
     '###### PROPERTY FUNCTIONS ######
 

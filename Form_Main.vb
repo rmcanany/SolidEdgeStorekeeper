@@ -403,6 +403,9 @@ Public Class Form_Main
         If Me.PropertiesToSearchList Is Nothing Then
             Me.PropertiesToSearchList = New List(Of String)
         End If
+        If Me.PropertyCacheDirectories Is Nothing Then
+            Me.PropertyCacheDirectories = New List(Of String)
+        End If
 
         Dim ColIdx As Integer
         DataGridViewVendorParts.Columns.Clear()
@@ -3222,24 +3225,33 @@ Public Class Form_Main
 
         Dim s As String = ""
 
-        If Not IO.Path.Exists(LibraryDirectory) Then
-            s = $"{s}Library directory '{LibraryDirectory}' not found.  Set on the Tree Search options page.{vbCrLf}"
-        End If
         If Not IO.Path.Exists(AssemblyTemplate) Then
-            s = $"{s}Assembly template '{AssemblyTemplate}' not found.  Set on the Property Search options page.{vbCrLf}"
+            s = $"{s}Assembly template '{AssemblyTemplate}' not found{vbCrLf}"
         End If
         If Not IO.Path.Exists(PartTemplate) Then
-            s = $"{s}Part template '{PartTemplate}' not found.  Set on the Property Search options page.{vbCrLf}"
+            s = $"{s}Part template '{PartTemplate}' not found{vbCrLf}"
         End If
         If Not IO.Path.Exists(SheetmetalTemplate) Then
-            s = $"{s}Sheetmetal template '{SheetmetalTemplate}' not found.  Set on the Property Search options page.{vbCrLf}"
+            s = $"{s}Sheetmetal template '{SheetmetalTemplate}' not found{vbCrLf}"
+        End If
+        If Me.PropertyCacheDirectories IsNot Nothing Then
+            If Me.PropertyCacheDirectories.Count = 0 Then
+                s = $"{s}No property search directories specified{vbCrLf}"
+            Else
+                For Each Dirname In Me.PropertyCacheDirectories
+                    If Not IO.Path.Exists(Dirname) Then
+                        s = $"{s}Property search directory '{Dirname}' not found{vbCrLf}"
+                    End If
+                Next
+            End If
         End If
         If PropertiesToSearchList.Count = 0 Then
-            s = $"{s}Properties to search not specified.  Set on the Property Search options page.{vbCrLf}"
+            s = $"{s}Properties to search not specified{vbCrLf}"
         End If
 
         If Not s = "" Then
-            MsgBox(s, vbOKOnly, "Property search")
+            s = $"Cannot run a search.  Correct errors on the Property Search options page.{vbCrLf}{s}"
+            MsgBox(s, vbOKOnly, "Missing information")
             Exit Sub
         End If
 
@@ -3268,9 +3280,11 @@ Public Class Form_Main
         ActiveFileExtensionsList.AddRange({"*.asm", "*.par", "*.psm"})
 
         Dim FoundFiles As New List(Of String)
-        FoundFiles.AddRange(FileIO.FileSystem.GetFiles(LibraryDirectory,
+        For Each Dirname As String In Me.PropertyCacheDirectories
+            FoundFiles.AddRange(FileIO.FileSystem.GetFiles(Dirname,
                                 FileIO.SearchOption.SearchAllSubDirectories,
                                 ActiveFileExtensionsList.ToArray))
+        Next
 
         For Each Filename As String In FoundFiles
 
