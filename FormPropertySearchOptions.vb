@@ -2,6 +2,7 @@
 
     Public Property FMain As Form_Main
     Public Property PropertiesData As HCPropertiesData
+
     Private Property PropertiesToSearchList As List(Of String)
 
     Private _AssemblyTemplate As String
@@ -11,7 +12,7 @@
         End Get
         Set(value As String)
             _AssemblyTemplate = value
-            If TableLayoutPanel1 IsNot Nothing Then
+            If Me.IsHandleCreated Then
                 LabelAssemblyTemplate.Text = FMain.TruncateDirectoryName(value, Me.Width + 40)
             End If
         End Set
@@ -24,7 +25,7 @@
         End Get
         Set(value As String)
             _PartTemplate = value
-            If TableLayoutPanel1 IsNot Nothing Then
+            If Me.IsHandleCreated Then
                 LabelPartTemplate.Text = FMain.TruncateDirectoryName(value, Me.Width + 40)
             End If
         End Set
@@ -37,8 +38,26 @@
         End Get
         Set(value As String)
             _SheetmetalTemplate = value
-            If TableLayoutPanel1 IsNot Nothing Then
+            If Me.IsHandleCreated Then
                 LabelSheetmetalTemplate.Text = FMain.TruncateDirectoryName(value, Me.Width + 40)
+            End If
+        End Set
+    End Property
+
+    Private _CacheOutOfDate As Boolean
+    Private Property CacheOutOfDate As Boolean
+        Get
+            Return _CacheOutOfDate
+        End Get
+        Set(value As Boolean)
+            _CacheOutOfDate = value
+            If Me.IsHandleCreated Then
+                If _CacheOutOfDate Then
+                    Me.ButtonUpdateCache.BackColor = Color.Orange
+                Else
+                    Me.ButtonUpdateCache.BackColor = Color.Empty
+                    Me.ButtonUpdateCache.UseVisualStyleBackColor = True
+                End If
             End If
         End Set
     End Property
@@ -62,6 +81,7 @@
         SheetmetalTemplate = FMain.SheetmetalTemplate
 
         PropertiesToSearchList = FMain.PropertiesToSearchList
+        Me.CacheOutOfDate = FMain.PropertyCacheOutOfDate
 
         DataGridView1.AutoGenerateColumns = False
 
@@ -82,12 +102,12 @@
         Dim Filename As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
 
         If Filename = "" Then
-            Me.LabelManuallyUpdateCache.Text = "Update cache manually.  Last update: NA"
+            Me.LabelUpdateCache.Text = "Update cache.  Last update: NA"
+            Me.CacheOutOfDate = True
         Else
             Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
-            Me.LabelManuallyUpdateCache.Text = $"Update cache manually.  Last update: {LastUpdate}"
+            Me.LabelUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
         End If
-
 
     End Sub
 
@@ -130,11 +150,6 @@
 
         PropertiesData.Populate({AssemblyTemplate, PartTemplate, SheetmetalTemplate}.ToList, MaterialTable:="")
 
-        FMain.PropertiesData = PropertiesData
-        FMain.AssemblyTemplate = AssemblyTemplate
-        FMain.PartTemplate = PartTemplate
-        FMain.SheetmetalTemplate = SheetmetalTemplate
-
         PropertiesToSearchList.Clear()
 
         For Each tmpRow As DataGridViewRow In DataGridView1.Rows
@@ -155,8 +170,12 @@
             End If
         Next
 
-        FMain.PropertiesToSearchList = PropertiesToSearchList
+        FMain.PropertiesData = PropertiesData
+        FMain.AssemblyTemplate = AssemblyTemplate
+        FMain.PartTemplate = PartTemplate
+        FMain.SheetmetalTemplate = SheetmetalTemplate
 
+        FMain.PropertiesToSearchList = PropertiesToSearchList
 
         Me.DialogResult = DialogResult.OK
     End Sub
@@ -165,6 +184,11 @@
         Me.DialogResult = DialogResult.Cancel
     End Sub
 
+    Private Sub FormPropertySearchOptions_FormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
+        FMain.PropertyCacheOutOfDate = Me.CacheOutOfDate
+    End Sub
+
+
     Private Sub ButtonHelp_Click(sender As Object, e As EventArgs) Handles ButtonHelp.Click
         Dim Info = New ProcessStartInfo()
         Info.FileName = "https://github.com/rmcanany/SolidEdgeStorekeeper#property-search"
@@ -172,7 +196,7 @@
         System.Diagnostics.Process.Start(Info)
     End Sub
 
-    Private Sub ButtonManualUpdateCache_Click(sender As Object, e As EventArgs) Handles ButtonManualUpdateCache.Click
+    Private Sub ButtonUpdateCache_Click(sender As Object, e As EventArgs) Handles ButtonUpdateCache.Click
 
         Dim ActiveFileExtensionsList As New List(Of String)
         ActiveFileExtensionsList.AddRange({"*.asm", "*.par", "*.psm"})
@@ -199,10 +223,12 @@
         Dim Filename As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
 
         If Filename = "" Then
-            Me.LabelManuallyUpdateCache.Text = "Update cache.  Last update: NA"
+            Me.CacheOutOfDate = True
+            Me.LabelUpdateCache.Text = "Update cache.  Last update: NA"
         Else
+            Me.CacheOutOfDate = False
             Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
-            Me.LabelManuallyUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
+            Me.LabelUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
         End If
 
     End Sub
@@ -212,8 +238,14 @@
         Dim FPCD As New FormPropertyCacheDirectories(FMain)
 
         If FPCD.ShowDialog = DialogResult.OK Then
+            For Each Dirname As String In FPCD.PropertyCacheDirectories
+                If Not FMain.PropertyCacheDirectories.Contains(Dirname, StringComparer.OrdinalIgnoreCase) Then
+                    Me.CacheOutOfDate = True
+                End If
+            Next
             FMain.PropertyCacheDirectories = FPCD.PropertyCacheDirectories
         End If
 
     End Sub
+
 End Class

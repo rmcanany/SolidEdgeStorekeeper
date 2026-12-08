@@ -306,6 +306,7 @@ Public Class Form_Main
     Public Property XmlEditorFilename As String
 
     Public Property PropertyCacheDirectories As List(Of String)
+    Public Property PropertyCacheOutOfDate As Boolean
 
 
     ' https://community.sw.siemens.com/s/question/0D5Vb00000Krsy5KAB/handling-events-how-to-use-help-example
@@ -3259,12 +3260,22 @@ Public Class Form_Main
             TextBoxStatus.Text = "Retrieving property cache"
             System.Windows.Forms.Application.DoEvents()
             Me.PropertiesCache = New HCPropertiesCache(Me)
+            'Me.PropertyCacheOutOfDate = False  ' Reading the cache from disk does not make it up to date.
             TextBoxStatus.Text = ""
         End If
 
         If Me.PropertiesCache.Items.Count = 0 Then
             MsgBox("The cache is empty.  Update it on the Properties Search options page.", vbOKOnly, "Property cache empty")
             Exit Sub
+        End If
+
+        If Me.PropertyCacheOutOfDate Then
+            s = $"The property cache is marked out of date.{vbCrLf}"
+            s = $"{s}Click OK to use it as is.{vbCrLf}"
+            s = $"{s}Click Cancel to stop the search, then update {vbCrLf}"
+            s = $"{s}the cache on the Property Search options page.{vbCrLf}"
+            Dim Result = MsgBox(s, vbOKCancel, "Property cache out of date")
+            If Result = vbCancel Then Exit Sub
         End If
 
         Dim SearchTerms As New List(Of String)

@@ -133,7 +133,8 @@ Partial Class FormPropertyCacheDirectories
         ClientSize = New Size(474, 250)
         Controls.Add(TableLayoutPanel1)
         Name = "FormPropertyCacheDirectories"
-        Text = "FormPropertyCacheDirectories"
+        StartPosition = FormStartPosition.CenterParent
+        Text = "Property cache directories"
         TableLayoutPanel1.ResumeLayout(False)
         TableLayoutPanel2.ResumeLayout(False)
         CType(DataGridViewDirectories, ComponentModel.ISupportInitialize).EndInit()
