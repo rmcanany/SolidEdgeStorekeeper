@@ -190,6 +190,7 @@ Public Class HCPropertiesCache
                     End If
                 Next
 
+                tmpFileCache.ModifiedDate = SystemModifiedDate
 
             Else
                 ' Add it
@@ -228,7 +229,11 @@ Public Class HCPropertiesCache
             Me.Items.Remove(Filename)
         Next
 
-        If Success Then Save()
+        If Not Success Then
+            ' TODO: Error logging.
+        End If
+
+        Save()
 
         Me.FMain.TextBoxStatus.Text = ""
         System.Windows.Forms.Application.DoEvents()
@@ -373,7 +378,7 @@ Public Class FileCache
         Dim tmpDict As New Dictionary(Of String, String)
 
         tmpDict("Filename") = Me.Filename
-        tmpDict("ModifiedDate") = CStr(Me.ModifiedDate)
+        tmpDict("ModifiedDate") = Me.ModifiedDate.ToString("o")
 
         Dim PropCachesList As New List(Of String)
 
@@ -401,7 +406,14 @@ Public Class FileCache
 
         Try
             Me.Filename = tmpDict("Filename")
-            Me.ModifiedDate = CType(tmpDict("ModifiedDate"), DateTime)
+
+            Try
+                Me.ModifiedDate = DateTime.Parse(tmpDict("ModifiedDate"),
+                                             System.Globalization.CultureInfo.InvariantCulture,
+                                             System.Globalization.DateTimeStyles.RoundtripKind)
+            Catch ex As Exception
+                Me.ModifiedDate = DateTime.MinValue
+            End Try
 
             Dim PropCachesListJSON As String = tmpDict("PropCachesListJSON")
             Dim PropCachesList As List(Of String) = JsonConvert.DeserializeObject(Of List(Of String))(PropCachesListJSON)
