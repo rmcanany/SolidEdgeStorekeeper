@@ -23,7 +23,7 @@ Public Class HCPropertiesCache
         Dim Infile As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
 
         If Infile = "" Then
-            ' TODO: Deal with no cache on disk.
+            FMain.PropertyCacheOutOfDate = True
         Else
             Dim JSONString As String = Nothing
             Try
@@ -81,12 +81,13 @@ Public Class HCPropertiesCache
 
                             Count += 1
                         Catch ex As Exception
-                            Items.Clear()
+                            ' TODO: Error logging
+                            'Items.Clear()
 
-                            Dim s As String = String.Format("Unable to load cached Property information.{0}", vbCrLf)
-                            s = String.Format("{0}Reported error: {1}{2}", s, ex.Message, vbCrLf)
-                            MsgBox(ex.Message)
-                            Exit Sub
+                            'Dim s As String = String.Format("Unable to load cached Property information.{0}", vbCrLf)
+                            's = String.Format("{0}Reported error: {1}{2}", s, ex.Message, vbCrLf)
+                            'MsgBox(s)
+                            'Exit Sub
                         End Try
                     End If
                 Next
@@ -100,13 +101,6 @@ Public Class HCPropertiesCache
         Dim Outfile As String = UP.GetPropertiesCacheFilename(CheckExisting:=False)
 
         Dim JSONString As String
-        'Dim tmpList As New List(Of String)
-
-        'For Each Item As FileCache In Me.Items
-        '    tmpList.Add(Item.ToJSON)
-        'Next
-
-        'JSONString = JsonConvert.SerializeObject(tmpList)
 
         Dim tmpDict As New Dictionary(Of String, String)
 
@@ -124,9 +118,10 @@ Public Class HCPropertiesCache
     Public Function Update(Filenames As List(Of String), ErrorLogger As Logger) As Boolean
 
         Dim Success As Boolean = True
-        Dim SSDoc As HCStructuredStorageDoc = Nothing
 
         For Each Filename As String In Filenames
+
+            Dim SSDoc As HCStructuredStorageDoc = Nothing
 
             Me.FMain.TextBoxStatus.Text = $"Check for new or changed files {IO.Path.GetFileName(Filename)}"
             System.Windows.Forms.Application.DoEvents()
@@ -241,23 +236,6 @@ Public Class HCPropertiesCache
         Return Success
     End Function
 
-    Public Function GetPropType(Filename As String, PropName As String) As String
-        Dim TypeName As String = ""
-
-        PropName = PropName.ToLower
-
-        If Me.Items.ContainsKey(Filename) Then
-            For Each PropCache As PropCache In Me.Items(Filename).PropCaches
-                If PropName = PropCache.EnglishName.ToLower Then
-                    TypeName = PropCache.TypeName
-                    Exit For
-                End If
-            Next
-        End If
-
-        Return TypeName
-    End Function
-
     Public Function GetPropValue(Filename As String, PropSetName As String, EnglishName As String) As Object
         Dim Value As Object = Nothing
 
@@ -283,10 +261,6 @@ Public Class HCPropertiesCache
             tmpFileCache = Me.Items(Filename)
         End If
         Return tmpFileCache
-    End Function
-
-    Private Function ContainsFilename(Filename As String) As Boolean
-        Return Me.Items.ContainsKey(Filename)
     End Function
 
     Private Function FileInCacheDirectories(Filename As String) As Boolean
