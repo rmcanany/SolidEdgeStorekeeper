@@ -8,7 +8,7 @@ Public Class FormPropertyCacheDirectories
             Return _PropertyCacheDirectories
         End Get
         Set(value As List(Of String))
-            _PropertyCacheDirectories = value
+            _PropertyCacheDirectories = value.Distinct(StringComparer.OrdinalIgnoreCase).ToList
             If Me.DataGridViewDirectories IsNot Nothing Then
                 Dim Rows = DataGridViewDirectories.Rows
                 Rows.Clear()
@@ -22,24 +22,25 @@ Public Class FormPropertyCacheDirectories
         End Set
     End Property
 
-    Private Property FMain As Form_Main
+    Private Property LibraryDirectory As String
 
-    Public Sub New(_FMain As Form_Main)
+    Public Sub New(_PropertyCacheDirectories As List(Of String), _LibraryDirectory As String)
 
         ' This call is required by the designer.
         InitializeComponent()
 
         ' Add any initialization after the InitializeComponent() call.
 
-        FMain = _FMain
+        Dim tmpList As New List(Of String)
+        For Each Dir As String In _PropertyCacheDirectories
+            tmpList.Add(Dir)
+        Next
 
-        If FMain.PropertyCacheDirectories Is Nothing Then
-            FMain.PropertyCacheDirectories = New List(Of String)
-        End If
-        Me.PropertyCacheDirectories = FMain.PropertyCacheDirectories.Distinct(StringComparer.OrdinalIgnoreCase).ToList
+        Me.PropertyCacheDirectories = tmpList
+
+        Me.LibraryDirectory = _LibraryDirectory
 
     End Sub
-
 
 
     Private Sub ButtonOK_Click(sender As Object, e As EventArgs) Handles ButtonOK.Click
@@ -55,15 +56,18 @@ Public Class FormPropertyCacheDirectories
         Dim tmpFolderDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonOpenFileDialog
         tmpFolderDialog.IsFolderPicker = True
         tmpFolderDialog.Multiselect = True
-        tmpFolderDialog.InitialDirectory = FMain.LibraryDirectory
+        tmpFolderDialog.InitialDirectory = Me.LibraryDirectory
 
         If tmpFolderDialog.ShowDialog() = DialogResult.OK Then
-            For Each tmpFolder As String In tmpFolderDialog.FileNames
-                Me.PropertyCacheDirectories.Add(tmpFolder)
+            Dim tmpList As New List(Of String)
+            For Each tmpFolder As String In Me.PropertyCacheDirectories
+                tmpList.Add(tmpFolder)
             Next
+            For Each tmpFolder As String In tmpFolderDialog.FileNames
+                tmpList.Add(tmpFolder)
+            Next
+            Me.PropertyCacheDirectories = tmpList
         End If
-
-        Me.PropertyCacheDirectories = Me.PropertyCacheDirectories.Distinct(StringComparer.OrdinalIgnoreCase).ToList
 
     End Sub
 

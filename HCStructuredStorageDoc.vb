@@ -45,24 +45,10 @@ Public Class HCStructuredStorageDoc
         Me.FullName = _FullName
         Me.OpenReadWrite = _OpenReadWrite
 
-        'Try
-        '    If _OpenReadWrite Then
-        '        Me.fs = New IO.FileStream(Me.FullName, IO.FileMode.Open, IO.FileAccess.ReadWrite)
-        '    Else
-        '        Me.fs = New IO.FileStream(Me.FullName, IO.FileMode.Open, IO.FileAccess.Read)
-        '    End If
-        'Catch ex As Exception
-        '    Throw New Exception(String.Format("Unable to open file.  {0}", ex.Message))
-        'End Try
-
         Try
             If _OpenReadWrite Then
-                'Me.cf = OpenMcdf.RootStorage.Open(fs, OpenMcdf.StorageModeFlags.Transacted)
-                'Me.cf = OpenMcdf.RootStorage.Open(fs, OpenMcdf.StorageModeFlags.LeaveOpen)
                 Me.cf = OpenMcdf.RootStorage.Open(Me.FullName, IO.FileMode.Open, IO.FileAccess.ReadWrite, OpenMcdf.StorageModeFlags.None)
-                'Me.cf = OpenMcdf.RootStorage.Open(Me.FullName, IO.FileMode.Open, IO.FileAccess.ReadWrite, OpenMcdf.StorageModeFlags.Transacted)
             Else
-                'Me.cf = OpenMcdf.RootStorage.Open(fs, OpenMcdf.StorageModeFlags.None)
                 Me.cf = OpenMcdf.RootStorage.OpenRead(Me.FullName)
             End If
         Catch ex As Exception
@@ -85,11 +71,6 @@ Public Class HCStructuredStorageDoc
                 End If
             Next
         End If
-
-        'Try
-        '    Me.cf.Commit()
-        'Catch ex As Exception
-        'End Try
 
         cf.Flush()
 
@@ -161,7 +142,6 @@ Public Class HCStructuredStorageDoc
 
     Public Function IsFOA() As Boolean
         If IO.Path.GetExtension(Me.FullName) = ".asm" Then
-            'Return Me.cf.RootStorage.ContainsStorage("Master")
             Return SSTools.ContainsStorage(Me.cf, "Master")
         Else
             Return False
@@ -169,12 +149,10 @@ Public Class HCStructuredStorageDoc
     End Function
 
     Public Function IsFOPMaster() As Boolean
-        'Return Me.cf.RootStorage.ContainsStorage("FamilyOfParts")
         Return SSTools.ContainsStorage(Me.cf, "FamilyOfParts")
     End Function
 
     Public Function IsMaterialTable(cf As OpenMcdf.RootStorage) As Boolean
-        'Return cf.RootStorage.ContainsStream("MaterialDataEx")
         Return SSTools.ContainsStream(cf, "MaterialDataEx")
     End Function
 
@@ -202,9 +180,9 @@ Public Class HCStructuredStorageDoc
     End Function
 
     Public Function GetPropTypeName(PropSetName As String, PropNameEnglish As String) As String
-        ' Returns Nothing if the property is not found
+        ' Returns "" if the property is not found
 
-        Dim TypeName As String = Nothing
+        Dim TypeName As String = ""
         Dim VTType As OpenMcdf.Ole.VTPropertyType = Nothing
 
         If Me.PropSets Is Nothing Then
@@ -229,8 +207,10 @@ Public Class HCStructuredStorageDoc
                 Case = OpenMcdf.Ole.VTPropertyType.VT_R8
                     TypeName = "Double"
                 Case Else
-                    Dim s = GetType(HCStructuredStorageDoc).FullName
-                    MsgBox(String.Format("In {0}: Property type {1} not recognized", s, VTType.ToString))
+                    TypeName = ""
+                    ' TODO: Error logging
+                    'Dim s = GetType(HCStructuredStorageDoc).FullName
+                    'MsgBox(String.Format("In {0}: Property type {1} not recognized", s, VTType.ToString))
             End Select
         End If
 
@@ -381,7 +361,6 @@ Public Class HCStructuredStorageDoc
                     NewSecurity = StatusSecurityMapping.ssmReleased
             End Select
 
-            'Success = SetPropValue("System", "Doc_Security", NewSecurity, AddProperty:=False)
             Success = SetPropValue("System", "Security", NewSecurity, AddProperty:=False)
             Success = Success And SetPropValue("System", "Status", NewStatusConstant, AddProperty:=False)
         End If
@@ -454,70 +433,6 @@ Public Class HCStructuredStorageDoc
 
         Dim ExpressionLanguage As String = ""
 
-        'If IsExpression And InString.StartsWith("EXPRESSION_") Then
-        '    Dim TextToRemove As String = InString.Split(CChar(vbCrLf))(0)  ' EXPRESSION_VB, EXPRESSION_SQL
-
-        '    Select Case TextToRemove
-        '        Case "EXPRESSION_VB"
-        '            ExpressionLanguage = "VB"
-        '        Case "EXPRESSION_NCalc"
-        '            ExpressionLanguage = "NCalc"
-        '        Case Else
-        '            ErrorLogger.AddMessage($"SubstitutePropertyFormulas: Expression header not recognized '{TextToRemove}'")
-        '            'MsgBox($"SubstitutePropertyFormulas: Expression header not recognized '{TextToRemove}'")
-        '            Return Nothing
-        '    End Select
-
-        '    InString = InString.Replace($"{TextToRemove}{vbCrLf}", "")
-
-        'End If
-
-        'If IsExpression Then
-        '    If InString.StartsWith("EXPRESSION_") Then
-        '        Dim TextToRemove As String = InString.Split(CChar(vbCrLf))(0)  ' EXPRESSION_VB, EXPRESSION_SQL
-
-        '        Select Case TextToRemove
-        '            Case "EXPRESSION_VB"
-        '                ExpressionLanguage = "VB"
-        '            Case "EXPRESSION_NCalc"
-        '                ExpressionLanguage = "NCalc"
-        '            Case Else
-        '                MsgBox($"SubstitutePropertyFormula: Expression header not recognized '{TextToRemove}'")
-        '                Return Nothing
-        '        End Select
-
-        '        InString = InString.Replace($"{TextToRemove}{vbCrLf}", "")
-
-        '    ElseIf InString.StartsWith("SavedSetting:") Then  ' eg SavedSetting:StdNummer
-
-        '        'Dim SavedExpressionsDict As Dictionary(Of String, Dictionary(Of String, String))
-        '        'SavedExpressionsDict = UP.GetSavedExpressionsDict()
-
-        '        'Dim SaveName As String = InString.Replace("SavedSetting:", "")
-        '        'If SavedExpressionsDict.Keys.Contains(SaveName) Then
-        '        '    ExpressionLanguage = SavedExpressionsDict(SaveName)("Language")
-        '        '    InString = SavedExpressionsDict(SaveName)("Expression")
-        '        'End If
-
-        '        Dim SavedExpressions As New HCSavedExpressions
-
-        '        Dim SaveName As String = InString.Replace("SavedSetting:", "")
-        '        Dim tmpSE As SavedExpression = SavedExpressions.GetSavedExpression(SaveName)
-        '        If tmpSE IsNot Nothing Then
-        '            ExpressionLanguage = tmpSE.Language
-        '            InString = SavedExpressions.ListOfStringToString(tmpSE.Expression)
-        '        Else
-        '            MsgBox($"SubstitutePropertyFormula: Saved expression not found '{SaveName}'")
-        '            Return Nothing
-        '        End If
-        '    Else
-        '        MsgBox($"SubstitutePropertyFormula: Expression header not recognized '{InString.Split(CChar(vbCrLf))(0)}'")
-        '        Return Nothing
-        '    End If
-
-        'End If
-
-
         ' Any number of substrings that start with "%{" and end with the first encountered "}".
         Pattern = "%{[^}]*}"
         Matches = Text.RegularExpressions.Regex.Matches(InString, Pattern)
@@ -555,62 +470,17 @@ Public Class HCStructuredStorageDoc
 
         End If
 
-        'If Proceed Then
-        '    If IsExpression Then
-
-        '        If ExpressionLanguage = "" Or ExpressionLanguage = "NCalc" Then
-        '            Dim nCalcExpression As New PanoramicData.NCalcExtensions.ExtendedExpression(OutString)
-        '            Try
-        '                Dim A = nCalcExpression.Evaluate()
-        '                OutString = A.ToString
-        '            Catch ex As Exception
-        '                ErrorLogger.AddMessage($"Could not process expression '{OutString}'")
-        '                ErrorLogger.AddMessage("Exception was:")
-        '                ErrorLogger.AddMessage(ex.Message)
-        '                OutString = Nothing
-        '            End Try
-
-        '        Else  ' Must be VB
-        '            Dim UPS As New UtilsPowerShell
-        '            Dim PowerShellFileContents As List(Of String) = UPS.BuildExpressionFile(OutString.Split(CChar(vbCrLf)).ToList)
-
-        '            Dim PowerShellFilename As String = $"{UP.GetTempDirectory}\HousekeeperExpression.ps1"
-        '            'IO.File.WriteAllLines(PowerShellFilename, PowerShellFileContents, System.Text.Encoding.Unicode)
-
-        '            'Try
-        '            '    OutString = UPS.RunExpressionScript(PowerShellFilename)
-        '            'Catch ex As Exception
-        '            '    ErrorLogger.AddMessage($"Could not process expression '{OutString}'")
-        '            '    ErrorLogger.AddMessage("Exception was:")
-        '            '    ErrorLogger.AddMessage(ex.Message)
-        '            '    OutString = Nothing
-        '            'End Try
-
-        '            Dim tmpSuccess As Boolean = UPS.WriteExpressionFile(PowerShellFilename, PowerShellFileContents)
-
-        '            If tmpSuccess Then
-        '                Try
-        '                    OutString = UPS.RunExpressionScript(PowerShellFilename)
-        '                Catch ex As Exception
-        '                    ErrorLogger.AddMessage($"Unable to process expression '{OutString}'")
-        '                    ErrorLogger.AddMessage("Exception was:")
-        '                    ErrorLogger.AddMessage(ex.Message)
-        '                    OutString = Nothing
-        '                End Try
-        '            Else
-        '                ErrorLogger.AddMessage($"Unable to create file '{PowerShellFilename}'")
-        '            End If
-
-        '        End If
-
-        '    End If
-        'End If
-
-
         Return OutString
     End Function
 
     Public Function GetAllProps() As List(Of Tuple(Of String, String, String, Object))
+
+        ' A better way should be to use PropertiesData.
+        ' Then get properties with SSDoc.GetProp(Propsetname, EnglishName).
+        ' PropertiesData has pre-filtered properties and useful metadata
+        ' like EnglishName, TypeName, localized Name, etc.
+        '
+        ' 
         ' Returns a list of tuples.  Each tuple contains these values.
         ' (
         '    PropertySetActualName as String,
@@ -677,11 +547,6 @@ Public Class HCStructuredStorageDoc
             ErrorLogger.AddMessage($"PropertySet not recognized '{PropertySetName}'")
             Return Nothing
         End If
-
-        'If (PropertySetName = "Server") And (PropertyName = "Query") Then
-        '    Dim tmpServerQuery = SubstitutePropertyFormulas(Form_Main.ServerQuery, ErrorLogger)
-        '    Return Form_Main.ExecuteQuery(FullName, tmpServerQuery, ModelIdx).Replace(vbCrLf, " ")
-        'End If
 
         Dim tmpPropertyData As PropertyData = Me.PropertiesData.GetPropertyData(PropertyName)
         If tmpPropertyData IsNot Nothing Then
@@ -953,8 +818,6 @@ Public Class HCStructuredStorageDoc
             tmpPropertySetNames.AddRange({"SummaryInformation", "DocumentSummaryInformation", "ExtendedSummaryInformation"})
             tmpPropertySetNames.AddRange({"ProjectInformation", "MechanicalModeling", "Custom"})
 
-            'Dim cs As CFStream = Nothing
-            'Dim co As OLEPropertiesContainer = Nothing
             Dim cs As OpenMcdf.CfbStream = Nothing
             Dim co As OpenMcdf.Ole.OlePropertiesContainer = Nothing
 
@@ -976,7 +839,6 @@ Public Class HCStructuredStorageDoc
                     End If
                 Else
                     ' The Custom PropertySet needs the same cs and co as DocumentSummaryInformation, not copies.
-                    'If (cs IsNot Nothing) And (cs IsNot Nothing) Then
                     If (cs IsNot Nothing) And (co IsNot Nothing) Then
                         Me.Items.Add(New PropertySet(Me.cf, PropertySetName, Me.OpenReadWrite, cs, co))
                         PropertySetNames.Add(PropertySetName)
@@ -1055,17 +917,6 @@ Public Class HCStructuredStorageDoc
 
             Dim StreamName As String = Me.PropertySetNameToStreamName(PropertySetName)
 
-            'If Not Me.Name.ToLower = "custom" Then
-            '    If Me.cf.RootStorage.ContainsStorage("Master") Then
-            '        Me.cs = Me.cf.RootStorage.GetStorage("Master").GetStream(StreamName)
-            '    Else
-            '        Me.cs = Me.cf.RootStorage.GetStream(StreamName)
-            '    End If
-            '    Me.co = Me.cs.AsOLEPropertiesContainer
-            'Else
-            '    Me.cs = _cs
-            '    Me.co = _co
-            'End If
             If Not Me.Name.ToLower = "custom" Then
                 If SSTools.ContainsStorage(Me.cf, "Master") Then
                     Dim tmpStorage As OpenMcdf.Storage = Nothing
@@ -1085,15 +936,6 @@ Public Class HCStructuredStorageDoc
 
             If PropertySetName.ToLower = "custom" Then
                 If SSTools.HasUserDefinedProperties(Me.co) Then
-                    'For Each OLEProp As OLEProperty In co.UserDefinedProperties.Properties
-                    '    CorrectedName = CorrectedOLEPropName(PropertySetName, OLEProp)
-                    '    Me.PropNames.Add(CorrectedName)
-                    '    Try
-                    '        Me.Items.Add(New Prop(co, OLEProp, CorrectedName, OpenReadWrite))
-                    '    Catch ex As Exception
-                    '        Dim i = 0
-                    '    End Try
-                    'Next
                     For i As Integer = 0 To co.UserDefinedProperties.Properties.Count - 1
                         Dim OLEProp As OpenMcdf.Ole.OleProperty = co.UserDefinedProperties.Properties(i)
                         CorrectedName = CorrectedOLEPropName(PropertySetName, OLEProp)
@@ -1249,7 +1091,6 @@ Public Class HCStructuredStorageDoc
 
         Public Sub Save()
             Me.co.Save(Me.cs)
-            'Me.cf.Commit()
         End Sub
 
         Public Function AddProp(PropertyNameEnglish As String, Value As Object) As Boolean
@@ -1283,28 +1124,6 @@ Public Class HCStructuredStorageDoc
                 ' Probably consult PropertiesData to find that information.
                 ' 20260419 update:  Adding a custom property so possibly no entry in PropertiesData.
                 ' Could maybe key off of the Value's Type instead.
-
-                'OLEProp = UserProperties.NewProperty(VTPropertyType.VT_LPSTR, NewPropertyId)
-
-                ' From OpenMcdf.Ole.Tests
-                'OleProperty managerProp = co.CreateProperty(VTPropertyType.VT_LPSTR, 0x0000000E, "PIDDSI_MANAGER");
-                'co.Add(managerProp);
-
-                '' 20260419 Not sure this is still needed.  It wasn't done in OpenMcdf.Ole.Tests.
-                'UserProperties.PropertyNames(NewPropertyId) = PropertyNameEnglish
-                'OLEProp = UserProperties.CreateProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, NewPropertyId)
-
-                ''OLEProp = UserProperties.CreateProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, NewPropertyId, PropertyNameEnglish)
-                'OLEProp.Value = Value.ToString
-
-                'UserProperties.Add(OLEProp)
-
-                'Me.co.Save(Me.cs)
-
-                'using CfbStream dsiStream = cf.OpenStream(PropertySetNames.DocSummaryInformation);
-                '            OlePropertiesContainer co = new(dsiStream);
-                '            OlePropertiesContainer userProperties = co.UserDefinedProperties!;
-                '            userProperties.AddUserDefinedProperty(VTPropertyType.VT_LPSTR, "StringProperty").Value = "Hello";
 
                 OLEProp = UserProperties.AddUserDefinedProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, PropertyNameEnglish)
                 OLEProp.Value = Value.ToString
@@ -1445,7 +1264,6 @@ Public Class HCStructuredStorageDoc
 
                 Try
                     UDP.RemoveProperty(tmpPropertyIdentifier)
-                    'UDP.PropertyNames(tmpPropertyIdentifier) = tmpName
 
                     Select Case ToTypeName
                         Case "int32"
@@ -1554,7 +1372,6 @@ Public Class HCStructuredStorageDoc
             Dim RootStorages As New List(Of OpenMcdf.Storage)
 
             If Me.IsFOA Then
-                'Me.cf.RootStorage.VisitEntries(Sub(item) If item.IsStorage Then RootStorages.Add(CType(item, CFStorage)), recursive:=False)
                 RootStorages = SSTools.GetStorages(Me.cf, "*")
             Else
                 RootStorages.Add(Me.cf)
@@ -1576,7 +1393,6 @@ Public Class HCStructuredStorageDoc
 
         Private Function ProcessRootStorage(RootStorage As OpenMcdf.Storage) As List(Of String)
             Dim FullNames As New List(Of String)
-            'Dim AllStorages As New List(Of OpenMcdf.Storage)
             Dim JSiteStorages As New List(Of OpenMcdf.Storage)
 
             Dim DocType As String = IO.Path.GetExtension(Me.ContainingFileFullName).ToLower
@@ -1671,7 +1487,6 @@ Public Class HCStructuredStorageDoc
             Dim RELATIVE As String = ""   ' THIRD FILENAME
             Dim CONTAINER As String = ""  ' Derived from ABSOLUTE.  Used to see if the link is in the container directory
 
-            'Dim ByteArray As Byte() = OLEStream.GetData
             Dim ByteArray As Byte() = SSTools.GetData(OLEStream)
 
             Dim FilenamesDict = ExtractFilenamesFromByteArray(ByteArray, IsAttachmentsStream:=False)
@@ -2191,11 +2006,6 @@ Public Class HCStructuredStorageDoc
                 Try
                     tf = True
 
-                    'tf = tf And SSDoc.SetPropValue("System", "Material", Matl, AddProperty:=False)
-                    'tf = tf And SSDoc.SetPropValue("System", "Face Style", MatTableMatl.FaceStyle, AddProperty:=False)
-                    'tf = tf And SSDoc.SetPropValue("System", "Fill Style", MatTableMatl.FillStyle, AddProperty:=False)
-                    'tf = tf And SSDoc.SetPropValue("System", "Virtual Style", MatTableMatl.VirtualStyle, AddProperty:=False)
-
                     tf = tf And SSDoc.SetPropValue("System", "Coef. of Thermal Exp", MatTableMatl.CoefOfThermalExp, AddProperty:=False)
                     tf = tf And SSDoc.SetPropValue("System", "Thermal Conductivity", MatTableMatl.ThermalConductivity, AddProperty:=False)
                     tf = tf And SSDoc.SetPropValue("System", "Specific Heat", MatTableMatl.SpecificHeat, AddProperty:=False)
@@ -2662,7 +2472,6 @@ Public Class HCStructuredStorageDoc
         Public Property Items As List(Of SolidEdgeExplorerDLL.Variable)
         Public Property ExposedVariablePropIDs As List(Of UInteger)
         Private Property FullName As String
-        'Private Property PartsLiteData As SolidEdgeExplorerDLL.PartsLiteData
 
         Public Sub New(cf As OpenMcdf.RootStorage, _FullName As String)
 
@@ -2670,31 +2479,7 @@ Public Class HCStructuredStorageDoc
             Me.ExposedVariablePropIDs = New List(Of UInteger)
             Me.FullName = _FullName
 
-            'Dim stream As OpenMcdf.CFStream = cf.RootStorage.GetStream("PartsLiteData")
             Dim stream As OpenMcdf.CfbStream = SSTools.GetStream(cf, "PartsLiteData")
-
-            If stream IsNot Nothing Then
-                'Dim PartsLiteData = New SolidEdgeExplorerDLL.PartsLiteData
-                'PartsLiteData.FindData(stream)
-
-                'Me.Items = PartsLiteData.Variables
-
-                '' ####### Find exposed variables ######
-
-                'Dim tmpVariableInfos As New SolidEdgeExplorerDLL.CustomPropertyVariableInfo
-                'stream = SSTools.GetStream(cf, "CustomPropertyVariableInfo")
-
-                'If stream IsNot Nothing Then
-                '    tmpVariableInfos.FindData(stream)
-
-
-                '    For Each V As SolidEdgeExplorerDLL.Variable In Me.Items
-                '        If tmpVariableInfos.VariableInfos.Exists(Function(x) x.Variable_ID = V.ID) Then
-                '            ExposedVariablePropIDs.Add(tmpVariableInfos.VariableInfos.Find(Function(x) x.Variable_ID = V.ID).Property_ID)
-                '        End If
-                '    Next
-                'End If
-            End If
 
         End Sub
 

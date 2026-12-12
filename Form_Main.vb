@@ -420,7 +420,7 @@ Public Class Form_Main
             DataGridViewVendorParts.Columns(ColIdx).AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
         Next
 
-        Me.PropertiesData = New HCPropertiesData  ' Automatically loads saved settings if any.
+        Me.PropertiesData = New HCPropertiesData("Storekeeper")  ' Automatically loads saved settings if any.
 
         Splash.UpdateStatus("Checking version")
 
@@ -3222,7 +3222,8 @@ Public Class Form_Main
 
     End Sub
 
-    Private Sub ButtonSearchProperties_Click(sender As Object, e As EventArgs) Handles ButtonSearchProperties.Click
+    Private Function CheckPropertySearchStartConditions() As Boolean
+        Dim Success As Boolean = True
 
         Dim s As String = ""
 
@@ -3250,12 +3251,6 @@ Public Class Form_Main
             s = $"{s}Properties to search not specified{vbCrLf}"
         End If
 
-        If Not s = "" Then
-            s = $"Cannot run a search.  Correct errors on the Property Search options page.{vbCrLf}{s}"
-            MsgBox(s, vbOKOnly, "Missing information")
-            Exit Sub
-        End If
-
         If Me.PropertiesCache Is Nothing Then
             TextBoxStatus.Text = "Retrieving property cache"
             System.Windows.Forms.Application.DoEvents()
@@ -3265,18 +3260,31 @@ Public Class Form_Main
         End If
 
         If Me.PropertiesCache.Items.Count = 0 Then
-            MsgBox("The cache is empty.  Update it on the Properties Search options page.", vbOKOnly, "Property cache empty")
-            Exit Sub
+            s = $"{s}The property cache is empty and needs to be updated.{vbCrLf}"
         End If
 
-        If Me.PropertyCacheOutOfDate Then
-            s = $"The property cache is marked out of date.{vbCrLf}"
+        If Not s = "" Then
+            Success = False
+            s = $"Cannot run a search.  Correct errors on the Property Search options page.{vbCrLf}{s}"
+            MsgBox(s, vbOKOnly, "Missing information")
+        End If
+
+        If Success AndAlso Me.PropertyCacheOutOfDate Then
+            s = $"The property cache is out of date.{vbCrLf}"
             s = $"{s}Click OK to use it as is.{vbCrLf}"
             s = $"{s}Click Cancel to stop the search, then update {vbCrLf}"
             s = $"{s}the cache on the Property Search options page.{vbCrLf}"
             Dim Result = MsgBox(s, vbOKCancel, "Property cache out of date")
-            If Result = vbCancel Then Exit Sub
+            If Result = vbCancel Then Success = False
         End If
+
+        Return Success
+
+    End Function
+
+    Private Sub ButtonSearchProperties_Click(sender As Object, e As EventArgs) Handles ButtonSearchProperties.Click
+
+        If Not CheckPropertySearchStartConditions() Then Exit Sub
 
         Dim SearchTerms As New List(Of String)
         For Each SearchTerm As String In TextBoxSearchTerms.Text.Trim.Split(CChar(" ")).ToList
@@ -3285,111 +3293,74 @@ Public Class Form_Main
             End If
         Next
 
-        Dim FileDict As New Dictionary(Of String, List(Of String))
+        Dim MatchDict As New Dictionary(Of String, List(Of String))
 
-        Dim ActiveFileExtensionsList As New List(Of String)
-        ActiveFileExtensionsList.AddRange({"*.asm", "*.par", "*.psm"})
+        For Each Filename As String In PropertiesCache.Items.Keys
 
-        Dim FoundFiles As New List(Of String)
-        For Each Dirname As String In Me.PropertyCacheDirectories
-            FoundFiles.AddRange(FileIO.FileSystem.GetFiles(Dirname,
-                                FileIO.SearchOption.SearchAllSubDirectories,
-                                ActiveFileExtensionsList.ToArray))
-        Next
-
-        For Each Filename As String In FoundFiles
-
-            TextBoxStatus.Text = IO.Path.GetFileName(Filename)
+            TextBoxStatus.Text = $"Searching {IO.Path.GetFileName(Filename)}"
             System.Windows.Forms.Application.DoEvents()
 
-            FileDict(Filename) = New List(Of String)
-
-            Dim PropertySet As String = ""
-            Dim PropertySetConstant As PropertyData.PropertySetNameConstants = PropertyData.PropertySetNameConstants.System
-            Dim PropertyNameEnglish = ""
-            Dim PropertyValue As String
+            Dim ValueList As New List(Of String)
 
             For Each PropertyName In PropertiesToSearchList
 
-                PropertyName = PropertyName.Split(CChar("."))(1)  ' 'System.Title' -> 'Title'
+                Dim PropertySet As String = ""
+                Dim PropertyNameEnglish = ""
+
+                PropertyName = PropertyName.Split(CChar("."), count:=2)(1)  ' 'System.Coef. of Thermal Exp.' -> 'Coef. of Thermal Exp.'
 
                 Dim tmpPropertyData As PropertyData
 
                 tmpPropertyData = Me.PropertiesData.GetPropertyData(PropertyName)
                 If tmpPropertyData IsNot Nothing Then
-                    PropertySetConstant = tmpPropertyData.PropertySetName
+                    Dim PropertySetConstant = tmpPropertyData.PropertySetName
                     Select Case PropertySetConstant
                         Case PropertyData.PropertySetNameConstants.Custom
                             PropertySet = "Custom"
                         Case PropertyData.PropertySetNameConstants.System
                             PropertySet = "System"
+                        Case Else
+                            Continue For
                     End Select
 
                     PropertyNameEnglish = tmpPropertyData.EnglishName
                 End If
 
-                PropertyValue = CStr(Me.PropertiesCache.GetPropValue(Filename, PropertySet, PropertyNameEnglish))
+                Dim PropertyValue = If(CStr(Me.PropertiesCache.GetPropValue(Filename, PropertySet, PropertyNameEnglish)), "").Trim
 
-                If PropertyValue Is Nothing Then PropertyValue = ""
-
-                FileDict(Filename).Add(PropertyValue)
+                ValueList.Add(PropertyValue)
             Next
 
-        Next
-
-        Dim MatchDict As New Dictionary(Of String, List(Of String))
-
-        If SearchTerms.Count > 0 Then
-            For Each Filename As String In FileDict.Keys
-
-                TextBoxStatus.Text = IO.Path.GetFileName(Filename)
-                System.Windows.Forms.Application.DoEvents()
-
-                Dim MatchList As New List(Of String)
-                For Each PropValue As String In FileDict(Filename)
-                    For Each SearchTerm As String In SearchTerms
-                        If PropValue.ToLower.Contains(SearchTerm.ToLower) And Not MatchList.Contains(SearchTerm.ToLower) Then
-                            MatchList.Add(SearchTerm.ToLower)
-                            If MatchList.Count = SearchTerms.Count Then
-                                MatchDict(Filename) = FileDict(Filename)
-                                Exit For
-                            End If
-                        End If
-                    Next
-                    If MatchDict.Keys.Contains(Filename) Then
+            Dim AllMatch As Boolean = True
+            For Each SearchTerm As String In SearchTerms
+                Dim TermMatch As Boolean = False
+                For Each Value As String In ValueList
+                    If Value.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) Then
+                        TermMatch = True
                         Exit For
                     End If
                 Next
+                AllMatch = AllMatch And TermMatch
+                If Not AllMatch Then Exit For
             Next
-        End If
+            If AllMatch Then MatchDict(Filename) = ValueList
 
-        Dim DisplayDict As Dictionary(Of String, List(Of String)) = Nothing
-
-        If SearchTerms.Count > 0 Then
-            DisplayDict = MatchDict
-        Else
-            DisplayDict = FileDict
-        End If
+        Next
 
         DataGridViewVendorParts.Rows.Clear()
 
-        If DisplayDict.Count > 0 Then
-
-            For Each Filename As String In DisplayDict.Keys
-
-                TextBoxStatus.Text = IO.Path.GetFileName(Filename)
-                System.Windows.Forms.Application.DoEvents()
-
+        If MatchDict.Count > 0 Then
+            For Each Filename As String In MatchDict.Keys
                 Dim RowIdx As Integer = DataGridViewVendorParts.Rows.Add()
                 DataGridViewVendorParts.Rows(RowIdx).Cells(0).Value = IO.Path.GetFileName(Filename)
                 DataGridViewVendorParts.Rows(RowIdx).Cells(1).Value = Filename
-                For i = 0 To DisplayDict(Filename).Count - 1
-                    DataGridViewVendorParts.Rows(RowIdx).Cells(i + 2).Value = DisplayDict(Filename)(i)
+                For i = 0 To MatchDict(Filename).Count - 1
+                    DataGridViewVendorParts.Rows(RowIdx).Cells(i + 2).Value = MatchDict(Filename)(i)
                 Next
             Next
         End If
 
-        TextBoxStatus.Text = $"{DisplayDict.Count} files found"
+        TextBoxStatus.Text = $"{MatchDict.Count} files found"
 
     End Sub
 
