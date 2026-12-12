@@ -172,11 +172,20 @@ Public Class FormPropertyPicker
     End Sub
 
     Private Sub ButtonHelp_Click(sender As Object, e As EventArgs) Handles ButtonHelp.Click
-        'Dim UD As New UtilsDocumentation
+        Dim UD As New UtilsDocumentation
 
-        'Dim Tag As String = "accessing-customized-properties"
-        'Dim HelpURL = UD.GenerateVersionURL(Tag)
-        'Diagnostics.Process.Start(HelpURL)
+        Dim Tag As String
+        If Me.Caller.ToLower = "housekeeper" Then
+            Tag = "accessing-customized-properties"
+        Else
+            Tag = "properties-to-search"
+        End If
+
+        Dim Info = New ProcessStartInfo()
+        Info.FileName = UD.GenerateVersionURL(Tag)
+        Info.UseShellExecute = True
+        System.Diagnostics.Process.Start(Info)
+
     End Sub
 
 End Class

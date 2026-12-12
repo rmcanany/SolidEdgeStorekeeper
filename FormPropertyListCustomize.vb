@@ -433,11 +433,20 @@ Public Class FormPropertyListCustomize
     End Sub
 
     Private Sub ButtonHelp_Click(sender As Object, e As EventArgs) Handles ButtonHelp.Click
-        'Dim UD As New UtilsDocumentation
 
-        'Dim Tag As String = "templates-page"
-        'Dim HelpURL = UD.GenerateVersionURL(Tag)
-        'Diagnostics.Process.Start(HelpURL)
+        Dim UD As New UtilsDocumentation
+
+        Dim Tag As String
+        If Me.Caller.ToLower = "housekeeper" Then
+            Tag = "templates-page"
+        Else
+            Tag = "property-search-options"
+        End If
+
+        Dim Info = New ProcessStartInfo()
+        Info.FileName = UD.GenerateVersionURL(Tag)
+        Info.UseShellExecute = True
+        System.Diagnostics.Process.Start(Info)
 
     End Sub
 End Class
