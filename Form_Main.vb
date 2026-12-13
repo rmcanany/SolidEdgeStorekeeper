@@ -3222,61 +3222,48 @@ Public Class Form_Main
 
     End Sub
 
-    Private Function CheckPropertySearchStartConditions() As Boolean
+    Private Function CheckPropertySearchStartConditions(StartLogger As Logger) As Boolean
         Dim Success As Boolean = True
 
-        Dim s As String = ""
-
         If Not IO.Path.Exists(AssemblyTemplate) Then
-            s = $"{s}Assembly template '{AssemblyTemplate}' not found{vbCrLf}"
+            StartLogger.AddMessage($"Assembly template not found '{AssemblyTemplate}'")
         End If
         If Not IO.Path.Exists(PartTemplate) Then
-            s = $"{s}Part template '{PartTemplate}' not found{vbCrLf}"
+            StartLogger.AddMessage($"Part template not found '{PartTemplate}'")
         End If
         If Not IO.Path.Exists(SheetmetalTemplate) Then
-            s = $"{s}Sheetmetal template '{SheetmetalTemplate}' not found{vbCrLf}"
+            StartLogger.AddMessage($"Sheetmetal template not found '{SheetmetalTemplate}'")
         End If
         If Me.PropertyCacheDirectories IsNot Nothing Then
             If Me.PropertyCacheDirectories.Count = 0 Then
-                s = $"{s}No property search directories specified{vbCrLf}"
+                StartLogger.AddMessage($"No property search directories specified")
             Else
                 For Each Dirname In Me.PropertyCacheDirectories
                     If Not IO.Path.Exists(Dirname) Then
-                        s = $"{s}Property search directory '{Dirname}' not found{vbCrLf}"
+                        StartLogger.AddMessage($"Property search directory not found '{Dirname}'")
                     End If
                 Next
             End If
+        Else
+            StartLogger.AddMessage($"Property search directories not initialized")
         End If
         If PropertiesToSearchList.Count = 0 Then
-            s = $"{s}Properties to search not specified{vbCrLf}"
+            StartLogger.AddMessage($"Properties to search not specified")
         End If
 
         If Me.PropertiesCache Is Nothing Then
             TextBoxStatus.Text = "Retrieving property cache"
             System.Windows.Forms.Application.DoEvents()
-            Me.PropertiesCache = New HCPropertiesCache(Me)
-            'Me.PropertyCacheOutOfDate = False  ' Reading the cache from disk does not make it up to date.
+            Me.PropertiesCache = New HCPropertiesCache(Me, StartLogger)
+            ' Reading the cache from disk does not make it up to date.  Don't set Me.PropertyCacheOutOfDate = False.
             TextBoxStatus.Text = ""
         End If
 
         If Me.PropertiesCache.Items.Count = 0 Then
-            s = $"{s}The property cache is empty and needs to be updated.{vbCrLf}"
+            StartLogger.AddMessage($"The property cache is empty and needs to be updated")
         End If
 
-        If Not s = "" Then
-            Success = False
-            s = $"Cannot run a search.  Correct errors on the Property Search options page.{vbCrLf}{s}"
-            MsgBox(s, vbOKOnly, "Missing information")
-        End If
-
-        If Success AndAlso Me.PropertyCacheOutOfDate Then
-            s = $"The property cache is out of date.{vbCrLf}"
-            s = $"{s}Click OK to use it as is.{vbCrLf}"
-            s = $"{s}Click Cancel to stop the search, then update {vbCrLf}"
-            s = $"{s}the cache on the Property Search options page.{vbCrLf}"
-            Dim Result = MsgBox(s, vbOKCancel, "Property cache out of date")
-            If Result = vbCancel Then Success = False
-        End If
+        Success = Not StartLogger.HasErrors
 
         Return Success
 
@@ -3284,7 +3271,21 @@ Public Class Form_Main
 
     Private Sub ButtonSearchProperties_Click(sender As Object, e As EventArgs) Handles ButtonSearchProperties.Click
 
-        If Not CheckPropertySearchStartConditions() Then Exit Sub
+        Dim ErrorLogger As New HCErrorLogger("Storekeeper")
+        Dim StartLogger As Logger = ErrorLogger.AddFile("Check start conditions")
+
+        If Not CheckPropertySearchStartConditions(StartLogger) Then
+            ErrorLogger.ReportErrors(UseMessageBox:=True)
+            Exit Sub
+        ElseIf Me.PropertyCacheOutOfDate Then
+            Dim s As String = ""
+            s = $"The property cache is out of date.{vbCrLf}"
+            s = $"{s}Click OK to use it as is.{vbCrLf}"
+            s = $"{s}Click Cancel to stop the search, then update {vbCrLf}"
+            s = $"{s}the cache on the Property Search options page.{vbCrLf}"
+            Dim Result = MsgBox(s, vbOKCancel, "Property cache out of date")
+            If Result = vbCancel Then Exit Sub
+        End If
 
         Dim SearchTerms As New List(Of String)
         For Each SearchTerm As String In TextBoxSearchTerms.Text.Trim.Split(CChar(" ")).ToList

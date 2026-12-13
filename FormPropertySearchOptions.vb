@@ -244,17 +244,19 @@
     End Sub
 
     Private Sub ButtonUpdateCache_Click(sender As Object, e As EventArgs) Handles ButtonUpdateCache.Click
+
         ButtonUpdateCache.Capture = False  ' Otherwise, it takes two clicks of the stop button to end early.
 
         If ButtonCancel.Text = "Stop" Then Exit Sub  ' Guard from second click restarting the update.
 
-        ' FormClosing handles title bar form closure
+        Dim UpdateLogger As New HCErrorLogger("Storekeeper")
+
+        ' FormClosing event handles title bar form closure
         ButtonOK.Enabled = False
         ButtonSelectDirectories.Enabled = False
         ButtonAddProperty.Enabled = False
         ButtonPopulateProperties.Enabled = False
 
-        Dim UpdateLogger As New HCErrorLogger("Storekeeper")
         ButtonCancel.Text = "Stop"
         ButtonCancel.BackColor = Color.Red
 
@@ -323,7 +325,8 @@
         Dim CacheLogger As Logger = UpdateLogger.AddFile("Cache update")
         Try
             If FMain.PropertiesCache Is Nothing Then
-                FMain.PropertiesCache = New HCPropertiesCache(FMain)
+                ' Load problems don't matter here.  This Update rebuilds the cache anyway.
+                FMain.PropertiesCache = New HCPropertiesCache(FMain, New Logger("Load (ignored)", Nothing))
             End If
 
             If Not StopProcess Then

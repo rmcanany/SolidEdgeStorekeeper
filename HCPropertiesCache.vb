@@ -1,7 +1,5 @@
 ﻿Option Strict On
 
-Imports Newtonsoft.Json
-
 Public Class HCPropertiesCache
 
     Public Property Items As Dictionary(Of String, FileCache)
@@ -16,15 +14,15 @@ Public Class HCPropertiesCache
     End Property
 
 
-    Public Sub New(_FMain As Form_Main)
+    Public Sub New(_FMain As Form_Main, ErrorLogger As Logger)
         Me.FMain = _FMain
 
         Me.Items = New Dictionary(Of String, FileCache)(StringComparer.OrdinalIgnoreCase)
-        LoadCache()
+        LoadCache(ErrorLogger)
 
     End Sub
 
-    Private Sub LoadCache()
+    Private Sub LoadCache(ErrorLogger As Logger)
         Dim UP As New UtilsPreferences
         Dim Infile As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
 
@@ -34,20 +32,19 @@ Public Class HCPropertiesCache
             Dim JSONString As String = Nothing
             Try
                 JSONString = IO.File.ReadAllText(Infile)
+
             Catch ex As Exception
-                MsgBox($"Unable to open property cache '{IO.Path.GetFileName(Infile)}'", vbOKOnly, "Error reading file")
+                ErrorLogger.AddMessage($"Unable to open property cache '{IO.Path.GetFileName(Infile)}'.  Exception: '{ex.Message}'")
                 Exit Sub
             End Try
 
             Dim tmpLibraryCache As LibraryCache
-            Dim ErrorString As String = "Cache not loaded.  Run 'Update' on the Property Search options page."
             Try
-                tmpLibraryCache = JsonConvert.DeserializeObject(Of LibraryCache)(JSONString)
+                tmpLibraryCache = Newtonsoft.Json.JsonConvert.DeserializeObject(Of LibraryCache)(JSONString)
 
                 If tmpLibraryCache Is Nothing OrElse Not tmpLibraryCache.Version = LibraryCache.CurrentVersion Then
                     FMain.PropertyCacheOutOfDate = True
-                    FMain.TextBoxStatus.Text = ErrorString
-                    System.Windows.Forms.Application.DoEvents()
+                    ErrorLogger.AddMessage($"Cache from an older version.  Run 'Update' on the Property Search options page.")
                     Exit Sub
                 End If
 
@@ -68,10 +65,15 @@ Public Class HCPropertiesCache
                     End If
                 Next
 
+            Catch ex As Newtonsoft.Json.JsonException
+                ' Unreadable, or from an older version
+                FMain.PropertyCacheOutOfDate = True
+                ErrorLogger.AddMessage("Cache file format not recognized.  Run 'Update' on the Property Search options page.")
+                Exit Sub
+
             Catch ex As Exception
                 FMain.PropertyCacheOutOfDate = True
-                FMain.TextBoxStatus.Text = ErrorString
-                System.Windows.Forms.Application.DoEvents()
+                ErrorLogger.AddMessage($"Cache not loaded.  Run 'Update' on the Property Search options page.  Exception: {ex.Message}")
                 Exit Sub
             End Try
 
@@ -79,7 +81,10 @@ Public Class HCPropertiesCache
 
     End Sub
 
-    Public Sub Save()
+    Public Function Save(ErrorLogger As Logger) As Boolean
+
+        Dim Success As Boolean = True
+
         Dim UP As New UtilsPreferences
         Dim Outfile As String = UP.GetPropertiesCacheFilename(CheckExisting:=False)
 
@@ -93,18 +98,33 @@ Public Class HCPropertiesCache
         Next
         Me.CachedProperties = LibCache.CachedProperties
 
-        Dim JSONString As String
+        Dim JSONString As String = Nothing
 
-        Dim CreateIndentedJSON As Boolean = False
-        If Not CreateIndentedJSON Then
-            JSONString = JsonConvert.SerializeObject(LibCache)
-        Else
-            JSONString = JsonConvert.SerializeObject(LibCache, Newtonsoft.Json.Formatting.Indented)
-        End If
+        Try
+            Dim CreateIndentedJSON As Boolean = False
+            If Not CreateIndentedJSON Then
+                JSONString = Newtonsoft.Json.JsonConvert.SerializeObject(LibCache)
+            Else
+                JSONString = Newtonsoft.Json.JsonConvert.SerializeObject(LibCache, Newtonsoft.Json.Formatting.Indented)
+            End If
 
-        IO.File.WriteAllText(Outfile, JSONString)
+            Dim tmpOutfile As String = $"{Outfile}.tmp"
+            Try
+                IO.File.WriteAllText(tmpOutfile, JSONString)
+                IO.File.Move(tmpOutfile, Outfile, overwrite:=True)
+            Catch ex As Exception
+                Success = False
+                ErrorLogger.AddMessage($"Could not save cache file '{IO.Path.GetFileName(Outfile)}'. Exception: {ex.Message}")
+                If IO.File.Exists(tmpOutfile) Then IO.File.Delete(tmpOutfile)
+            End Try
 
-    End Sub
+        Catch ex As Exception
+            Success = False
+            ErrorLogger.AddMessage($"Could not convert cache to JSON. Exception: {ex.Message}")
+        End Try
+
+        Return Success
+    End Function
 
     Public Function Update(
         Filenames As List(Of String),
@@ -130,7 +150,7 @@ Public Class HCPropertiesCache
 
             System.Windows.Forms.Application.DoEvents()
             If StopProcess Then
-                Save()
+                Save(ErrorLogger.AddLogger("Save partial cache"))
                 Success = False
                 Return Success
             End If
@@ -190,7 +210,7 @@ Public Class HCPropertiesCache
             Next
         End If
 
-        Save()
+        If Not Save(ErrorLogger.AddLogger("Save cache")) Then Success = False
 
         Me.FMain.TextBoxStatus.Text = ""
         System.Windows.Forms.Application.DoEvents()
@@ -201,15 +221,9 @@ Public Class HCPropertiesCache
     Public Function GetPropValue(Filename As String, PropSetName As String, EnglishName As String) As Object
         Dim Value As Object = Nothing
 
-        'PropSetName = PropSetName.ToLower
-        'EnglishName = EnglishName.ToLower
-
         Dim FileCache As FileCache = GetFileCache(Filename)
         If FileCache IsNot Nothing Then
             Dim Key = $"{PropSetName}.{EnglishName}"
-            'If FileCache.PropCaches.ContainsKey(Key) Then
-            '    Value = FileCache.PropCaches($"{PropSetName}.{EnglishName}").Value
-            'End If
             Dim tmpPropCache As PropCache = Nothing
             If FileCache.PropCaches.TryGetValue(Key, tmpPropCache) Then Value = tmpPropCache.Value
         End If
@@ -219,10 +233,9 @@ Public Class HCPropertiesCache
 
     Private Function GetFileCache(Filename As String) As FileCache
         Dim tmpFileCache As FileCache = Nothing
-        'If Me.Items.ContainsKey(Filename) Then
-        '    tmpFileCache = Me.Items(Filename)
-        'End If
+
         Me.Items.TryGetValue(Filename, tmpFileCache)
+
         Return tmpFileCache
     End Function
 
