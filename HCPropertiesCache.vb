@@ -223,9 +223,7 @@ Public Class HCPropertiesCache
 
         Dim FileCache As FileCache = GetFileCache(Filename)
         If FileCache IsNot Nothing Then
-            Dim Key = $"{PropSetName}.{EnglishName}"
-            Dim tmpPropCache As PropCache = Nothing
-            If FileCache.PropCaches.TryGetValue(Key, tmpPropCache) Then Value = tmpPropCache.Value
+            FileCache.PropCaches.TryGetValue($"{PropSetName}.{EnglishName}", Value)
         End If
 
         Return Value
@@ -262,7 +260,7 @@ Public Class LibraryCache
     Public Property Items As New Dictionary(Of String, FileCache)(StringComparer.OrdinalIgnoreCase)
     Public Property CachedProperties As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 
-    Public Const CurrentVersion As Integer = 4
+    Public Const CurrentVersion As Integer = 5
 
     Public Sub New()
     End Sub
@@ -271,7 +269,8 @@ End Class
 Public Class FileCache
 
     Public Property ModifiedDate As DateTime
-    Public Property PropCaches As New Dictionary(Of String, PropCache)(StringComparer.OrdinalIgnoreCase)
+    'Public Property PropCaches As New Dictionary(Of String, PropCache)(StringComparer.OrdinalIgnoreCase)
+    Public Property PropCaches As New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase)
 
     Public Sub New()
     End Sub
@@ -293,42 +292,35 @@ Public Class FileCache
             If Not ValidPropsets.Contains(PropertySetName.Trim) Then Continue For
 
             Dim Name = tmpPropertyData.Name
-            Dim TypeName = SSDoc.GetPropTypeName(PropertySetName, EnglishName)
             Dim Value = SSDoc.GetPropValue(PropertySetName, EnglishName)
 
             If Value Is Nothing Then Continue For
 
-            If TypeOf Value Is String Then
-                If CStr(Value).Trim = "" Then
-                    Continue For
-                ElseIf TypeName = "" Then
-                    TypeName = "String"
-                End If
-            End If
+            If TypeOf Value Is String AndAlso CStr(Value).Trim = "" Then Continue For
 
-            Me.PropCaches($"{PropertySetName}.{EnglishName}") = New PropCache(Name, TypeName, Value)
+            Me.PropCaches($"{PropertySetName}.{EnglishName}") = Value
         Next
 
     End Sub
 
 End Class
 
-Public Class PropCache
+'Public Class PropCache
 
-    Public Property Name As String
-    Public Property TypeName As String
-    Public Property Value As Object
+'    Public Property Name As String
+'    Public Property TypeName As String
+'    Public Property Value As Object
 
-    Public Sub New()
+'    Public Sub New()
 
-    End Sub
+'    End Sub
 
-    Public Sub New(_Name As String, _TypeName As String, _Value As Object)
+'    Public Sub New(_Name As String, _TypeName As String, _Value As Object)
 
-        Me.Name = If(_Name, "")
-        Me.TypeName = If(_TypeName, "")
-        Me.Value = If(_Value, "")
+'        Me.Name = If(_Name, "")
+'        Me.TypeName = If(_TypeName, "")
+'        Me.Value = If(_Value, "")
 
-    End Sub
+'    End Sub
 
-End Class
+'End Class
