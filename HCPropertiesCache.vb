@@ -106,9 +106,17 @@ Public Class HCPropertiesCache
 
     End Sub
 
-    Public Function Update(Filenames As List(Of String), ErrorLogger As Logger) As Boolean
+    Public Function Update(
+        Filenames As List(Of String),
+        ByRef StopProcess As Boolean,
+        FoundFilesComplete As Boolean,
+        ErrorLogger As Logger) As Boolean
 
         Dim Success As Boolean = True
+
+        If Filenames.Count = 0 Then
+            Return False
+        End If
 
         ' Check if the cache knows about all current properties.
         For Each PD As PropertyData In Me.PropertiesData.Items
@@ -119,6 +127,13 @@ Public Class HCPropertiesCache
         Next
 
         For Each Filename As String In Filenames
+
+            System.Windows.Forms.Application.DoEvents()
+            If StopProcess Then
+                Save()
+                Success = False
+                Return Success
+            End If
 
             Dim SSDoc As HCStructuredStorageDoc = Nothing
 
@@ -145,8 +160,8 @@ Public Class HCPropertiesCache
                 tmpFileCache.PopulateProps(SSDoc, Me.PropertiesData)
             Catch ex As Exception
                 If SSDoc IsNot Nothing Then SSDoc.Close()
-                Success = False
-                ErrorLogger.AddMessage($"Could not process {Filename}.  Exception: {ex.Message}")
+                ' Not a big enough error to stop cache creation.  Don't set Success = False.
+                ErrorLogger.AddMessage($"Warning: Could not process {Filename}.  Exception: {ex.Message}")
                 Continue For
             End Try
 
@@ -159,22 +174,20 @@ Public Class HCPropertiesCache
 
         Next
 
-        ' Check for files in the cache that are not in the file list
-        Dim FilesToRemove As New List(Of String)
+        If FoundFilesComplete Then
+            ' Check for files in the cache that are not in the file list
+            Dim FilesToRemove As New List(Of String)
 
-        Dim tmpFilenames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-        tmpFilenames.UnionWith(Filenames)
+            Dim tmpFilenames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            tmpFilenames.UnionWith(Filenames)
 
-        For Each Filename As String In Me.Items.Keys
-            If Not tmpFilenames.Contains(Filename) Then FilesToRemove.Add(Filename)
-        Next
+            For Each Filename As String In Me.Items.Keys
+                If Not tmpFilenames.Contains(Filename) Then FilesToRemove.Add(Filename)
+            Next
 
-        For Each Filename In FilesToRemove
-            Me.Items.Remove(Filename)
-        Next
-
-        If Not Success Then
-            ' TODO: Error logging.
+            For Each Filename In FilesToRemove
+                Me.Items.Remove(Filename)
+            Next
         End If
 
         Save()

@@ -83,6 +83,8 @@
         End Set
     End Property
 
+    Public StopProcess As Boolean = False
+
     Private Property PropertyCacheDirectories As List(Of String)
     Private Property CommittedCacheOutOfDate As Boolean
 
@@ -212,10 +214,20 @@
     End Sub
 
     Private Sub ButtonCancel_Click(sender As Object, e As EventArgs) Handles ButtonCancel.Click
-        Me.DialogResult = DialogResult.Cancel
+        If ButtonCancel.Text = "Stop" Then
+            StopProcess = True
+        Else
+            Me.DialogResult = DialogResult.Cancel
+        End If
     End Sub
 
     Private Sub FormPropertySearchOptions_FormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
+        If ButtonCancel.Text = "Stop" Then
+            e.Cancel = True
+            StopProcess = True
+            Exit Sub
+        End If
+
         If Me.DialogResult = DialogResult.OK Then
             FMain.PropertyCacheOutOfDate = Me.CacheOutOfDate
         Else
@@ -232,6 +244,19 @@
     End Sub
 
     Private Sub ButtonUpdateCache_Click(sender As Object, e As EventArgs) Handles ButtonUpdateCache.Click
+        ButtonUpdateCache.Capture = False  ' Otherwise, it takes two clicks of the stop button to end early.
+
+        If ButtonCancel.Text = "Stop" Then Exit Sub  ' Guard from second click restarting the update.
+
+        ' FormClosing handles title bar form closure
+        ButtonOK.Enabled = False
+        ButtonSelectDirectories.Enabled = False
+        ButtonAddProperty.Enabled = False
+        ButtonPopulateProperties.Enabled = False
+
+        Dim UpdateLogger As New HCErrorLogger("Storekeeper")
+        ButtonCancel.Text = "Stop"
+        ButtonCancel.BackColor = Color.Red
 
         FMain.PropertiesData = Me.PropertiesData
         Me.PropertiesData = Me.PropertiesData.Copy
@@ -246,42 +271,117 @@
             Me.PropertyCacheDirectories.Add(PropertyCacheDirectory)
         Next
 
-        Dim ActiveFileExtensionsList As New List(Of String)
-        ActiveFileExtensionsList.AddRange({"*.asm", "*.par", "*.psm"})
-
         Dim FoundFiles As New List(Of String)
-        For Each Dirname As String In FMain.PropertyCacheDirectories
-            If IO.Directory.Exists(Dirname) Then
-                FoundFiles.AddRange(FileIO.FileSystem.GetFiles(Dirname,
-                                FileIO.SearchOption.SearchAllSubDirectories,
-                                ActiveFileExtensionsList.ToArray))
-            Else
-                ' TODO: Look at using a logger for errors.  PropertiesCache.Update already needs one.
+        Dim FoundFilesComplete As Boolean = True
+
+        Dim FoundFilesLogger As Logger = UpdateLogger.AddFile("File search")
+        Try
+            Dim Options As New IO.EnumerationOptions With {.RecurseSubdirectories = True, .IgnoreInaccessible = True}
+
+            Dim Extensions As New HashSet(Of String)({".asm", ".par", ".psm"}, StringComparer.OrdinalIgnoreCase)
+
+            Dim Count As Integer = 0
+
+            For Each Dirname As String In FMain.PropertyCacheDirectories
+                If IO.Directory.Exists(Dirname) Then
+                    Try
+                        For Each Filename As String In IO.Directory.EnumerateFiles(Dirname, "*", Options)
+                            If Extensions.Contains(IO.Path.GetExtension(Filename)) Then FoundFiles.Add(Filename)
+
+                            Count += 1
+                            If Count Mod 500 = 0 Then
+                                FMain.TextBoxStatus.Text = $"Searching for files: {FoundFiles.Count} found"
+                                System.Windows.Forms.Application.DoEvents()
+                                If StopProcess Then
+                                    FoundFilesComplete = False
+                                    Exit For
+                                End If
+                            End If
+                        Next
+                        If StopProcess Then
+                            FoundFilesComplete = False
+                            Exit For   ' The inner Exit For only leaves the inner loop
+                        End If
+                    Catch ex As Exception
+                        FoundFilesComplete = False
+                        FoundFilesLogger.AddMessage($"Error searching {Dirname}.  Exception: {ex.Message}")
+                    End Try
+                Else
+                    FoundFilesComplete = False
+                    FoundFilesLogger.AddMessage($"Cache directory not found: '{Dirname}'")
+                End If
+            Next
+        Catch ex As Exception
+            FoundFilesComplete = False
+            FoundFilesLogger.AddMessage($"Error reading files.  Exception: {ex.Message}")
+        End Try
+
+        If FoundFiles.Count = 0 Then FoundFilesLogger.AddMessage("No files found")
+
+        Dim CacheUpdateOK As Boolean = False
+
+        Dim CacheLogger As Logger = UpdateLogger.AddFile("Cache update")
+        Try
+            If FMain.PropertiesCache Is Nothing Then
+                FMain.PropertiesCache = New HCPropertiesCache(FMain)
             End If
-        Next
 
-        If FMain.PropertiesCache Is Nothing Then
-            FMain.PropertiesCache = New HCPropertiesCache(FMain)
-        End If
+            If Not StopProcess Then
+                CacheUpdateOK = FMain.PropertiesCache.Update(FoundFiles, StopProcess, FoundFilesComplete, CacheLogger)
+            End If
 
-        FMain.PropertiesCache.Update(FoundFiles, New Logger("CacheLogger", Nothing))
+        Catch ex As Exception
+            CacheLogger.AddMessage($"Error updating cache.  Exception: '{ex.Message}'")
+        End Try
 
-        Dim UP As New UtilsPreferences
+        Dim ResultsLogger As Logger = UpdateLogger.AddFile("Cache update results")
+        Try
+            Dim UP As New UtilsPreferences
 
-        Dim Filename As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
+            Dim Filename As String = UP.GetPropertiesCacheFilename(CheckExisting:=True)
 
-        If Filename = "" Then
-            Me.CacheOutOfDate = True
-            Me.CommittedCacheOutOfDate = True
-            Me.LabelUpdateCache.Text = "Update cache.  Last update: NA"
-        Else
-            Me.CacheOutOfDate = False
-            Me.CommittedCacheOutOfDate = False
-            Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
-            Me.LabelUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
-            FMain.TextBoxStatus.Text = "Cache updated"
-            System.Windows.Forms.Application.DoEvents()
-        End If
+            If Filename = "" Then
+                Me.CacheOutOfDate = True
+                Me.CommittedCacheOutOfDate = True
+                Me.LabelUpdateCache.Text = "Update cache.  Last update: NA"
+                ResultsLogger.AddMessage("Cache not saved")
+            Else
+                Dim LastUpdate As String = IO.File.GetLastWriteTime(Filename).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+                Me.LabelUpdateCache.Text = $"Update cache.  Last update: {LastUpdate}"
+
+                If Not StopProcess Then
+                    If FoundFilesComplete AndAlso CacheUpdateOK Then
+                        Me.CacheOutOfDate = False
+                        Me.CommittedCacheOutOfDate = False
+                        FMain.TextBoxStatus.Text = "Cache updated"
+                    Else
+                        Me.CacheOutOfDate = True
+                        Me.CommittedCacheOutOfDate = True
+                        FMain.TextBoxStatus.Text = "Error reading files or building cache"
+                    End If
+                Else
+                    Me.CacheOutOfDate = True
+                    Me.CommittedCacheOutOfDate = True
+                    FMain.TextBoxStatus.Text = "Cache partially updated"
+                    ResultsLogger.AddMessage("Update halted by user.  Cache partially updated.")
+                End If
+                System.Windows.Forms.Application.DoEvents()
+            End If
+        Catch ex As Exception
+            ResultsLogger.AddMessage($"Error reporting results.  Exception: '{ex.Message}'")
+        End Try
+
+        Me.StopProcess = False
+        Me.ButtonCancel.Text = "Cancel"
+        Me.ButtonCancel.BackColor = Color.Empty
+        Me.ButtonCancel.UseVisualStyleBackColor = True
+
+        ButtonOK.Enabled = True
+        ButtonSelectDirectories.Enabled = True
+        ButtonAddProperty.Enabled = True
+        ButtonPopulateProperties.Enabled = True
+
+        UpdateLogger.ReportErrors(UseMessageBox:=True)
 
     End Sub
 
