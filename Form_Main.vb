@@ -3249,6 +3249,35 @@ Public Class Form_Main
         End If
         If PropertiesToSearchList.Count = 0 Then
             StartLogger.AddMessage($"Properties to search not specified")
+        Else
+            Dim MissingProps As New List(Of String)
+            For Each PropsetPropnamePair In PropertiesToSearchList
+                Dim Splitter = PropsetPropnamePair.Split("."c, count:=2)
+                If Not Splitter.Count = 2 Then
+                    MissingProps.Add(PropsetPropnamePair)
+                    Continue For
+                End If
+                Dim Propset = Splitter(0)
+                Dim Propname = Splitter(1)
+
+                Dim tmpPropertyData As PropertyData = Me.PropertiesData.GetPropertyData(Propset, Propname)
+
+                ' Custom properties that have a duplicate name in System properties
+                ' are stored as a System property with .IsDuplicate set to True.
+                If tmpPropertyData Is Nothing AndAlso Propset.Equals("Custom", StringComparison.OrdinalIgnoreCase) Then
+                    tmpPropertyData = Me.PropertiesData.GetPropertyData(Propname)
+                    If tmpPropertyData IsNot Nothing AndAlso Not tmpPropertyData.IsDuplicate Then tmpPropertyData = Nothing
+                End If
+
+                If tmpPropertyData Is Nothing Then MissingProps.Add(PropsetPropnamePair)
+
+            Next
+            If MissingProps.Count > 0 Then
+                StartLogger.AddMessage("Search properties not found.  Either repopulate from templates, or customize and add manually.")
+                For Each MissingProp As String In MissingProps
+                    StartLogger.AddMessage($"    {MissingProp}")
+                Next
+            End If
         End If
 
         If Me.PropertiesCache Is Nothing Then
