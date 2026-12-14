@@ -3303,31 +3303,18 @@ Public Class Form_Main
 
             Dim ValueList As New List(Of String)
 
-            For Each PropertyName In PropertiesToSearchList
+            For Each PropsetPropnamePair In PropertiesToSearchList
 
-                Dim PropertySet As String = ""
-                Dim PropertyNameEnglish = ""
+                Dim Splitter = PropsetPropnamePair.Split("."c, count:=2)
+                Dim Propset = Splitter(0)
+                Dim Propname = Splitter(1)
 
-                PropertyName = PropertyName.Split(CChar("."), count:=2)(1)  ' 'System.Coef. of Thermal Exp.' -> 'Coef. of Thermal Exp.'
-
-                Dim tmpPropertyData As PropertyData
-
-                tmpPropertyData = Me.PropertiesData.GetPropertyData(PropertyName)
-                If tmpPropertyData IsNot Nothing Then
-                    Dim PropertySetConstant = tmpPropertyData.PropertySetName
-                    Select Case PropertySetConstant
-                        Case PropertyData.PropertySetNameConstants.Custom
-                            PropertySet = "Custom"
-                        Case PropertyData.PropertySetNameConstants.System
-                            PropertySet = "System"
-                        Case Else
-                            Continue For
-                    End Select
-
-                    PropertyNameEnglish = tmpPropertyData.EnglishName
+                If Propset.Equals("System", StringComparison.OrdinalIgnoreCase) Then
+                    Dim tmpPropertyData = Me.PropertiesData.GetPropertyData(Propset, Propname)
+                    If tmpPropertyData IsNot Nothing Then Propname = tmpPropertyData.EnglishName
                 End If
 
-                Dim PropertyValue = If(CStr(Me.PropertiesCache.GetPropValue(Filename, PropertySet, PropertyNameEnglish)), "").Trim
+                Dim PropertyValue = If(CStr(Me.PropertiesCache.GetPropValue(Filename, Propset, Propname)), "").Trim
 
                 ValueList.Add(PropertyValue)
             Next
