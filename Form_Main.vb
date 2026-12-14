@@ -2239,44 +2239,51 @@ Public Class Form_Main
         Next
     End Sub
 
-    Public Function TruncateDirectoryName(DirectoryName As String, FormWidth As Integer) As String
+    Shared Sub TruncateDirectoryLabel(L As Label, Dirname As String)
+        If String.IsNullOrEmpty(Dirname) Then Exit Sub
+        L.Text = TruncateDirectoryName(Dirname, L.Font, L.Width - 4)
+    End Sub
+
+    Shared Function TruncateDirectoryName(
+        Dirname As String,
+        Font As Font,
+        MaxWidth As Integer
+        ) As String
         ' C:\data\CAD\scripts\SolidEdgeStorekeeper\bin\Debug\net8.0-windows
-        ' -> C:\data\...\SolidEdgeStorekeeper\bin\Debug\net8.0-windows
+        ' -> C:\data\...\bin\Debug\net8.0-windows
+        ' {"C:", "data", "CAD", "scripts", "SolidEdgeStorekeeper", "bin", "Debug", "net8.0-windows"}
 
-        Dim OutText As String = ""
+        ' \\Server\Share\CAD\scripts\SolidEdgeStorekeeper\bin\Debug\net8.0-windows
+        ' -> \\Server\Share\...\bin\Debug\net8.0-windows
+        ' {"", "", "Server", "Share, "CAD", "scripts", "SolidEdgeStorekeeper", "bin", "Debug", "net8.0-windows"}
 
-        If DirectoryName Is Nothing Then Return OutText
+        Dim OutText As String = Dirname
 
-        Dim MaxWidth As Integer = FormWidth - 125
-        Dim PixelsPerCharacter As Integer = 7
-        Dim MaxCharacters As Integer = CInt(CDbl(MaxWidth) / CDbl(PixelsPerCharacter))
+        Dim Width As Integer = TextRenderer.MeasureText(OutText, Font, Size.Empty, TextFormatFlags.NoPrefix).Width
 
-        Dim tmpList As List(Of String) = DirectoryName.Split(CChar("\")).ToList
-        'tmpList.RemoveAt(tmpList.Count - 1)
-        If tmpList.Count < 4 Then Return DirectoryName
-
-        OutText = String.Format("{0}\{1}", tmpList(0), tmpList(1))
-        tmpList.RemoveAt(1)
-        tmpList.RemoveAt(0)
-
-        Dim tmpText As String = String.Format("{0}", tmpList(tmpList.Count - 1))
-        tmpList.RemoveAt(tmpList.Count - 1)
-
-        For i = tmpList.Count - 1 To 0 Step -1
-            Dim tmptmpText As String = String.Format("{0}\{1}", tmpList(i), tmpText)
-            If Not OutText.Count + tmptmpText.Count > MaxCharacters Then
-                tmpText = tmptmpText
-            Else
-                Exit For
-            End If
-        Next
-
-        If Not String.Format("{0}\{1}", OutText, tmpText) = DirectoryName Then
-            OutText = String.Format("{0}\...\{1}", OutText, tmpText)
-        Else
-            OutText = DirectoryName
+        If Width <= MaxWidth Then
+            Return OutText
         End If
 
+        Dim CandidateList As List(Of String) = OutText.Split("\"c).ToList
+
+        Dim EllipsisIdx As Integer
+        If OutText.StartsWith("\\") Then
+            EllipsisIdx = 4
+        Else
+            EllipsisIdx = 2
+        End If
+
+        If CandidateList.Count <= EllipsisIdx + 1 Then Return OutText
+
+        CandidateList.Insert(EllipsisIdx, "...")
+
+        While Width > MaxWidth
+            If EllipsisIdx + 1 = CandidateList.Count - 1 Then Exit While
+            CandidateList.RemoveAt(EllipsisIdx + 1)
+            OutText = String.Join("\", CandidateList)
+            Width = TextRenderer.MeasureText(OutText, Font, Size.Empty, TextFormatFlags.NoPrefix).Width
+        End While
 
         Return OutText
     End Function

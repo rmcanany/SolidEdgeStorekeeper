@@ -14,7 +14,7 @@ Public Class FormTreeSearchOptions
         Set(value As String)
             _LibraryDirectory = value
             If Me.TableLayoutPanel1 IsNot Nothing Then
-                LabelLibraryDirectory.Text = FMain.TruncateDirectoryName(value, Me.Width)
+                Form_Main.TruncateDirectoryLabel(LabelLibraryDirectory, value)
             End If
         End Set
     End Property
@@ -27,7 +27,7 @@ Public Class FormTreeSearchOptions
         Set(value As String)
             _TemplateDirectory = value
             If Me.TableLayoutPanel1 IsNot Nothing Then
-                LabelTemplateDirectory.Text = FMain.TruncateDirectoryName(value, Me.Width)
+                Form_Main.TruncateDirectoryLabel(LabelTemplateDirectory, value)
             End If
         End Set
     End Property
@@ -40,7 +40,7 @@ Public Class FormTreeSearchOptions
         Set(value As String)
             _DataDirectory = value
             If Me.TableLayoutPanel1 IsNot Nothing Then
-                LabelDataDirectory.Text = FMain.TruncateDirectoryName(value, Me.Width)
+                Form_Main.TruncateDirectoryLabel(LabelDataDirectory, value)
             End If
         End Set
     End Property
@@ -53,7 +53,7 @@ Public Class FormTreeSearchOptions
         Set(value As String)
             _MaterialTable = value
             If Me.TableLayoutPanel1 IsNot Nothing Then
-                LabelMaterialLibrary.Text = FMain.TruncateDirectoryName(value, Me.Width)
+                Form_Main.TruncateDirectoryLabel(LabelMaterialLibrary, value)
             End If
         End Set
     End Property
@@ -558,4 +558,21 @@ Public Class FormTreeSearchOptions
     Private Sub ButtonReloadXml_Click(sender As Object, e As EventArgs) Handles ButtonReloadXml.Click
         FMain.ReloadXml()
     End Sub
+
+    Private Sub LabelDataDirectory_SizeChanged(sender As Object, e As EventArgs) Handles LabelDataDirectory.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelDataDirectory, Me.DataDirectory)
+    End Sub
+
+    Private Sub LabelLibraryDirectory_SizeChanged(sender As Object, e As EventArgs) Handles LabelLibraryDirectory.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelLibraryDirectory, Me.LibraryDirectory)
+    End Sub
+
+    Private Sub LabelTemplateDirectory_SizeChanged(sender As Object, e As EventArgs) Handles LabelTemplateDirectory.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelTemplateDirectory, Me.TemplateDirectory)
+    End Sub
+
+    Private Sub LabelMaterialLibrary_SizeChanged(sender As Object, e As EventArgs) Handles LabelMaterialLibrary.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelMaterialLibrary, Me.MaterialTable)
+    End Sub
+
 End Class

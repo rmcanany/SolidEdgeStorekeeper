@@ -152,13 +152,13 @@ Partial Class FormTreeSearchOptions
         ' 
         ' LabelMaterialLibrary
         ' 
-        LabelMaterialLibrary.Anchor = AnchorStyles.Left
-        LabelMaterialLibrary.AutoSize = True
+        LabelMaterialLibrary.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelMaterialLibrary.Location = New Point(109, 97)
         LabelMaterialLibrary.Name = "LabelMaterialLibrary"
-        LabelMaterialLibrary.Size = New Size(122, 15)
+        LabelMaterialLibrary.Size = New Size(360, 15)
         LabelMaterialLibrary.TabIndex = 8
         LabelMaterialLibrary.Text = "Select a material table"
+        LabelMaterialLibrary.UseMnemonic = False
         ' 
         ' ButtonLibraryDirectory
         ' 
@@ -172,13 +172,13 @@ Partial Class FormTreeSearchOptions
         ' 
         ' LabelLibraryDirectory
         ' 
-        LabelLibraryDirectory.Anchor = AnchorStyles.Left
-        LabelLibraryDirectory.AutoSize = True
+        LabelLibraryDirectory.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelLibraryDirectory.Location = New Point(109, 7)
         LabelLibraryDirectory.Name = "LabelLibraryDirectory"
-        LabelLibraryDirectory.Size = New Size(133, 15)
+        LabelLibraryDirectory.Size = New Size(360, 15)
         LabelLibraryDirectory.TabIndex = 19
         LabelLibraryDirectory.Text = "Select a library directory"
+        LabelLibraryDirectory.UseMnemonic = False
         ' 
         ' TableLayoutPanel2
         ' 
@@ -356,13 +356,13 @@ Partial Class FormTreeSearchOptions
         ' 
         ' LabelDataDirectory
         ' 
-        LabelDataDirectory.Anchor = AnchorStyles.Left
-        LabelDataDirectory.AutoSize = True
+        LabelDataDirectory.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelDataDirectory.Location = New Point(109, 37)
         LabelDataDirectory.Name = "LabelDataDirectory"
-        LabelDataDirectory.Size = New Size(123, 15)
+        LabelDataDirectory.Size = New Size(360, 15)
         LabelDataDirectory.TabIndex = 15
         LabelDataDirectory.Text = "Select a data directory"
+        LabelDataDirectory.UseMnemonic = False
         ' 
         ' ButtonTemplateDirectory
         ' 
@@ -379,13 +379,13 @@ Partial Class FormTreeSearchOptions
         ' 
         ' LabelTemplateDirectory
         ' 
-        LabelTemplateDirectory.Anchor = AnchorStyles.Left
-        LabelTemplateDirectory.AutoSize = True
+        LabelTemplateDirectory.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelTemplateDirectory.Location = New Point(109, 67)
         LabelTemplateDirectory.Name = "LabelTemplateDirectory"
-        LabelTemplateDirectory.Size = New Size(147, 15)
+        LabelTemplateDirectory.Size = New Size(360, 15)
         LabelTemplateDirectory.TabIndex = 2
         LabelTemplateDirectory.Text = "Select a template directory"
+        LabelTemplateDirectory.UseMnemonic = False
         ' 
         ' CheckBoxCheckNewVersion
         ' 

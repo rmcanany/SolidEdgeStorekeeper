@@ -94,7 +94,16 @@ Public Class FormPropertyCacheDirectories
         If Not e.RowIndex < 0 Then
             e.Handled = True
             e.Paint(e.ClipBounds, DataGridViewPaintParts.All And Not DataGridViewPaintParts.ContentForeground)
-            TextRenderer.DrawText(e.Graphics, CStr(e.Value), e.CellStyle.Font, e.CellBounds, e.CellStyle.ForeColor, e.CellStyle.BackColor, TextFormatFlags.PathEllipsis)
+
+            Dim Flags = TextFormatFlags.NoPrefix Or TextFormatFlags.EndEllipsis Or TextFormatFlags.VerticalCenter
+
+            Dim IsSelected = (e.State And DataGridViewElementStates.Selected) <> 0
+            Dim TextColor = If(IsSelected, e.CellStyle.SelectionForeColor, e.CellStyle.ForeColor)
+
+            Dim MaxWidth = e.CellBounds.Width - 4
+            Dim DisplayText = Form_Main.TruncateDirectoryName(CStr(e.Value), e.CellStyle.Font, MaxWidth)
+
+            TextRenderer.DrawText(e.Graphics, DisplayText, e.CellStyle.Font, e.CellBounds, TextColor, Flags)
         End If
     End Sub
 

@@ -34,7 +34,7 @@
         Set(value As String)
             _AssemblyTemplate = value
             If Me.IsHandleCreated Then
-                LabelAssemblyTemplate.Text = FMain.TruncateDirectoryName(value, Me.Width + 40)
+                Form_Main.TruncateDirectoryLabel(LabelAssemblyTemplate, value)
             End If
         End Set
     End Property
@@ -47,7 +47,7 @@
         Set(value As String)
             _PartTemplate = value
             If Me.IsHandleCreated Then
-                LabelPartTemplate.Text = FMain.TruncateDirectoryName(value, Me.Width + 40)
+                Form_Main.TruncateDirectoryLabel(LabelPartTemplate, value)
             End If
         End Set
     End Property
@@ -60,7 +60,7 @@
         Set(value As String)
             _SheetmetalTemplate = value
             If Me.IsHandleCreated Then
-                LabelSheetmetalTemplate.Text = FMain.TruncateDirectoryName(value, Me.Width + 40)
+                Form_Main.TruncateDirectoryLabel(LabelSheetmetalTemplate, value)
             End If
         End Set
     End Property
@@ -435,5 +435,18 @@
             If FPLC.AvailableListHasNewItems Then Me.CacheOutOfDate = True
         End If
     End Sub
+
+    Private Sub LabelAssemblyTemplate_SizeChanged(sender As Object, e As EventArgs) Handles LabelAssemblyTemplate.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelAssemblyTemplate, Me.AssemblyTemplate)
+    End Sub
+
+    Private Sub LabelPartTemplate_SizeChanged(sender As Object, e As EventArgs) Handles LabelPartTemplate.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelPartTemplate, Me.PartTemplate)
+    End Sub
+
+    Private Sub LabelSheetmetalTemplate_SizeChanged(sender As Object, e As EventArgs) Handles LabelSheetmetalTemplate.SizeChanged
+        Form_Main.TruncateDirectoryLabel(LabelSheetmetalTemplate, Me.SheetmetalTemplate)
+    End Sub
+
 
 End Class

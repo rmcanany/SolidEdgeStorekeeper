@@ -192,33 +192,33 @@ Partial Class FormPropertySearchOptions
         ' 
         ' LabelAssemblyTemplate
         ' 
-        LabelAssemblyTemplate.Anchor = AnchorStyles.Left
-        LabelAssemblyTemplate.AutoSize = True
+        LabelAssemblyTemplate.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelAssemblyTemplate.Location = New Point(84, 210)
         LabelAssemblyTemplate.Name = "LabelAssemblyTemplate"
-        LabelAssemblyTemplate.Size = New Size(140, 15)
+        LabelAssemblyTemplate.Size = New Size(340, 15)
         LabelAssemblyTemplate.TabIndex = 11
         LabelAssemblyTemplate.Text = "Select assembly template"
+        LabelAssemblyTemplate.UseMnemonic = False
         ' 
         ' LabelPartTemplate
         ' 
-        LabelPartTemplate.Anchor = AnchorStyles.Left
-        LabelPartTemplate.AutoSize = True
+        LabelPartTemplate.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelPartTemplate.Location = New Point(84, 240)
         LabelPartTemplate.Name = "LabelPartTemplate"
-        LabelPartTemplate.Size = New Size(112, 15)
+        LabelPartTemplate.Size = New Size(340, 15)
         LabelPartTemplate.TabIndex = 12
         LabelPartTemplate.Text = "Select part template"
+        LabelPartTemplate.UseMnemonic = False
         ' 
         ' LabelSheetmetalTemplate
         ' 
-        LabelSheetmetalTemplate.Anchor = AnchorStyles.Left
-        LabelSheetmetalTemplate.AutoSize = True
+        LabelSheetmetalTemplate.Anchor = AnchorStyles.Left Or AnchorStyles.Right
         LabelSheetmetalTemplate.Location = New Point(84, 270)
         LabelSheetmetalTemplate.Name = "LabelSheetmetalTemplate"
-        LabelSheetmetalTemplate.Size = New Size(149, 15)
+        LabelSheetmetalTemplate.Size = New Size(340, 15)
         LabelSheetmetalTemplate.TabIndex = 13
         LabelSheetmetalTemplate.Text = "Select sheetmetal template"
+        LabelSheetmetalTemplate.UseMnemonic = False
         ' 
         ' TableLayoutPanel2
         ' 
