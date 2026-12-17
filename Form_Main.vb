@@ -325,7 +325,6 @@ Public Class Form_Main
 
         TextBoxStatus.Text = ""
 
-        'AddHandler TreeView1.AfterSelect, AddressOf TreeView1_AfterSelect
         AddHandler TreeView1.NodeMouseClick, AddressOf TreeView1_NodeMouseClick
 
         Me.Props = New Props
@@ -336,13 +335,6 @@ Public Class Form_Main
 
 
         ' ###### CANNOT START WITH THESE ERRORS ######
-
-        Try
-            SEApp = CType(MarshalHelper.GetActiveObject("SolidEdge.Application", throwOnError:=True), SolidEdgeFramework.Application)
-        Catch ex As Exception
-            MsgBox("Solid Edge must be running for the program to start.", vbOKOnly, "Solid Edge Not Found")
-            End
-        End Try
 
         Dim ErrorMessage As String = ""
         Dim Suffix As String = "SE2025"
@@ -391,10 +383,6 @@ Public Class Form_Main
         UP.CreatePreferencesDirectory(Me)
         UP.GetFormMainSettings(Me)
         UP.CreateFilenameCharmap()
-        'UP.CreateThreadFaceStyleNameFile()
-        'Me.ThreadFaceStyleName = UP.GetThreadFaceStyleName
-
-        'Me.UseXmlSchema = True
 
         LoadXml(Splash)
 
@@ -469,103 +457,95 @@ Public Class Form_Main
 
     ' ###### PROCESS SELECTED ITEM ######
 
-    Private Function CheckStartConditions(
+    Public Function CheckStartConditions(
         PropertySearchFilename As String,
+        SEAppOnly As Boolean,
         ErrorLogger As Logger
         ) As Boolean
 
-        Dim Success As Boolean = True
-        Dim IsTreeSearch = PropertySearchFilename = ""
+        If Not SEAppOnly Then
+            Dim IsTreeSearch = PropertySearchFilename = ""
 
-        If Not IO.Directory.Exists(Me.LibraryDirectory) Then
-            Success = False
-            ErrorLogger.AddMessage($"Library directory not found '{Me.LibraryDirectory}'")
-        End If
-
-        If IsTreeSearch Then
-            If Not IO.Directory.Exists(Me.TemplateDirectory) Then
-                Success = False
-                ErrorLogger.AddMessage($"Template directory not found '{Me.TemplateDirectory}'")
-            End If
-            If Not IO.Directory.Exists(Me.DataDirectory) Then
-                Success = False
-                ErrorLogger.AddMessage($"Data directory not found '{Me.DataDirectory}'")
-            End If
-            If Not IO.File.Exists(Me.MaterialTable) Then
-                Success = False
-                ErrorLogger.AddMessage($"Material table not found '{Me.MaterialTable}'")
-            End If
-            If Me.ActiveMaterial = "" And Me.MaterialsList.Count > 0 Then
-                Success = False
-                ErrorLogger.AddMessage($"Select a material")
+            If Not IO.Directory.Exists(Me.LibraryDirectory) Then
+                ErrorLogger.AddMessage($"Library directory not found '{Me.LibraryDirectory}'")
             End If
 
-        Else
-            If PropertiesToSearchList.Count = 0 Then
-                Success = False
-                ErrorLogger.AddMessage("Enter at least one property to search on the options page")
-            End If
-            If Not IO.File.Exists(Me.AssemblyTemplate) Then
-                Success = False
-                ErrorLogger.AddMessage($"Assembly template not found '{Me.AssemblyTemplate}'")
-            End If
-            If Not IO.File.Exists(Me.PartTemplate) Then
-                Success = False
-                ErrorLogger.AddMessage($"Part template not found '{Me.PartTemplate}'")
-            End If
-            If Not IO.File.Exists(Me.SheetmetalTemplate) Then
-                Success = False
-                ErrorLogger.AddMessage($"Sheetmetal template not found '{Me.SheetmetalTemplate}'")
+            If IsTreeSearch Then
+                If Not IO.Directory.Exists(Me.TemplateDirectory) Then
+                    ErrorLogger.AddMessage($"Template directory not found '{Me.TemplateDirectory}'")
+                End If
+                If Not IO.Directory.Exists(Me.DataDirectory) Then
+                    ErrorLogger.AddMessage($"Data directory not found '{Me.DataDirectory}'")
+                End If
+                If Not IO.File.Exists(Me.MaterialTable) Then
+                    ErrorLogger.AddMessage($"Material table not found '{Me.MaterialTable}'")
+                End If
+                If Me.ActiveMaterial = "" And Me.MaterialsList.Count > 0 Then
+                    ErrorLogger.AddMessage($"Select a material")
+                End If
+
+            Else
+                If PropertiesToSearchList.Count = 0 Then
+                    ErrorLogger.AddMessage("Enter at least one property to search on the options page")
+                End If
+                If Not IO.File.Exists(Me.AssemblyTemplate) Then
+                    ErrorLogger.AddMessage($"Assembly template not found '{Me.AssemblyTemplate}'")
+                End If
+                If Not IO.File.Exists(Me.PartTemplate) Then
+                    ErrorLogger.AddMessage($"Part template not found '{Me.PartTemplate}'")
+                End If
+                If Not IO.File.Exists(Me.SheetmetalTemplate) Then
+                    ErrorLogger.AddMessage($"Sheetmetal template not found '{Me.SheetmetalTemplate}'")
+                End If
             End If
         End If
 
-        If SEApp Is Nothing Then
-            Success = False
-            ErrorLogger.AddMessage("Unable to connect to Solid Edge")
-        End If
+        SEApp = Nothing
+        AsmDoc = Nothing
+        Try
+            SEApp = CType(MarshalHelper.GetActiveObject("SolidEdge.Application", throwOnError:=True), SolidEdgeFramework.Application)
+        Catch ex As Exception
+            ErrorLogger.AddMessage("This command requires a running instance of Solid Edge with an assembly file active")
+        End Try
 
         If SEApp IsNot Nothing Then
             Try
                 AsmDoc = CType(SEApp.ActiveDocument, SolidEdgeAssembly.AssemblyDocument)
             Catch ex As Exception
-                Success = False
-                ErrorLogger.AddMessage("No assembly file active.  This command requires a running instance of Solid Edge with an assembly file active")
+                ErrorLogger.AddMessage("This command requires a running instance of Solid Edge with an assembly file active")
             End Try
-        End If
 
-        'If Not Me.PrePopulate Then
-        '    If SEApp IsNot Nothing And AsmDoc IsNot Nothing AndAlso AsmDoc.Path = "" Then
-        '        Success = False
-        '        ErrorLogger.AddMessage("Assembly must be saved before adding parts")
-        '    End If
-        'End If
+            If Not SEAppOnly Then
 
-        If SEApp IsNot Nothing And AsmDoc IsNot Nothing AndAlso AsmDoc.Path = "" Then
-            Success = False
-            ErrorLogger.AddMessage("Assembly must be saved before adding parts")
-        End If
-
-        If SEApp IsNot Nothing Then
-            Dim MaterialTableFolder As String
-            Dim MaterialTableFolderObject As Object = Nothing
-
-            Dim MTFConstant As SolidEdgeFramework.ApplicationGlobalConstants
-            MTFConstant = SolidEdgeFramework.ApplicationGlobalConstants.seApplicationGlobalMatTableFolder
-
-            Try
-                SEApp.GetGlobalParameter(MTFConstant, MaterialTableFolderObject)
-                MaterialTableFolder = CStr(MaterialTableFolderObject)
-                If Not Me.MaterialTable.Contains(MaterialTableFolder) Then
-                    Success = False
-                    ErrorLogger.AddMessage($"Material table not in required folder: '{MaterialTableFolder}'")
+                If AsmDoc IsNot Nothing Then
+                    Try
+                        If AsmDoc.Path = "" Then
+                            ErrorLogger.AddMessage("Assembly must be saved before adding parts")
+                        End If
+                    Catch ex As Exception
+                        ErrorLogger.AddMessage("Assembly must be saved before adding parts")
+                    End Try
                 End If
-            Catch ex As Exception
-                Success = False
-                ErrorLogger.AddMessage("Unable to connect to Solid Edge")
-            End Try
+
+                Dim MaterialTableFolder As String
+                Dim MaterialTableFolderObject As Object = Nothing
+
+                Dim MTFConstant As SolidEdgeFramework.ApplicationGlobalConstants
+                MTFConstant = SolidEdgeFramework.ApplicationGlobalConstants.seApplicationGlobalMatTableFolder
+
+                Try
+                    SEApp.GetGlobalParameter(MTFConstant, MaterialTableFolderObject)
+                    MaterialTableFolder = CStr(MaterialTableFolderObject)
+                    If Not Me.MaterialTable.Contains(MaterialTableFolder) Then
+                        ErrorLogger.AddMessage($"Material table not in required folder: '{MaterialTableFolder}'")
+                    End If
+                Catch ex As Exception
+                    ErrorLogger.AddMessage("Unable to verify material table location")
+                End Try
+            End If
         End If
 
-        Return Success
+        Return Not ErrorLogger.HasErrors
     End Function
 
     Public Function Process(
@@ -579,7 +559,8 @@ Public Class Form_Main
 
         If ErrorLogger Is Nothing Then ErrorLogger = Me.FileLogger
 
-        If Not CheckStartConditions(PropertySearchFilename, ErrorLogger) Then
+        Dim StartLogger As Logger = ErrorLogger.AddLogger("Check Start Conditions")
+        If Not CheckStartConditions(PropertySearchFilename, SEAppOnly:=False, StartLogger) Then
             TextBoxStatus.Text = ""
             Return False
         End If
@@ -3538,7 +3519,8 @@ Public Class Form_Main
                 Node.EnsureVisible()
 
                 Try
-                    Process()
+                    Dim Success = Process()
+                    If Not Success Then Exit For
                 Catch ex As Exception
                     FileLogger.AddMessage("Error processing file")
                     FileLogger.AddMessage(ex.ToString)
@@ -3547,7 +3529,6 @@ Public Class Form_Main
                 AddedCount += 1
             Next
 
-            'ReportErrors(ErrorLogger)
             Me.ErrorLogger.ReportErrors(UseMessageBox:=True)
 
             ButtonClose.Text = "Close"
@@ -3625,6 +3606,14 @@ Public Class Form_Main
         Dim Proceed As Boolean = True
 
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
+
+        Dim StartLogger As Logger = Me.ErrorLogger.AddFile("Check Start Conditions")
+        If Not CheckStartConditions(PropertySearchFilename:="", SEAppOnly:=True, StartLogger) Then
+            TextBoxStatus.Text = ""
+            Me.ErrorLogger.ReportErrors(UseMessageBox:=True)
+            Exit Sub
+        End If
+
         Me.FileLogger = Me.ErrorLogger.AddFile("Scroll to selected")
 
         If SEApp.ActiveSelectSet.Count = 0 Then
@@ -3699,28 +3688,17 @@ Public Class Form_Main
     Private Sub FastenerStackToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles FastenerStackToolStripMenuItem.Click
 
         Dim Node = TreeView1.SelectedNode
+
         If Node.Nodes.Count = 0 Then
             If Me.AlwaysOnTopTimer IsNot Nothing Then Me.AlwaysOnTopTimer.Stop()
             Me.TopMost = False
 
-            'Dim Node = TreeView1.SelectedNode
-
-            Dim tmpErrorLogger As New HCErrorLogger("Storekeeper")
-            Dim FastenerStackLogger = tmpErrorLogger.AddFile("Fastener stack")
-            Dim Proceed As Boolean = CheckStartConditions(Nothing, FastenerStackLogger) ' Handles multiple material choices
-
-            If tmpErrorLogger.HasErrors Then
-                'ReportErrors(tmpErrorLogger)
-                tmpErrorLogger.ReportErrors(UseMessageBox:=True)
-            Else
-                Dim FFS As New FormFastenerStack(Me)
-                FFS.ShowDialog()
-            End If
+            Dim FFS As New FormFastenerStack(Me) ' FFS logs its own errors.
+            FFS.ShowDialog()
 
             If Me.AlwaysOnTopTimer IsNot Nothing And Me.AlwaysOnTop Then Me.AlwaysOnTopTimer.Start()
         Else
             MsgBox("This is a category header, not an individual part.  It cannot be used in a fastener stack", vbOKOnly, "Category header")
-
         End If
 
     End Sub

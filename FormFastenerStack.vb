@@ -312,16 +312,6 @@ Public Class FormFastenerStack
     Public Sub Process()
         Dim Proceed As Boolean = True
 
-        'If FMain.SEApp Is Nothing Then
-        '    Proceed = False
-        '    Me.FileLogger.AddMessage("Solid Edge not running")
-        'End If
-
-        'If Proceed And FMain.AsmDoc Is Nothing Then
-        '    Proceed = False
-        '    Me.FileLogger.AddMessage("Assembly file not active")
-        'End If
-
         If Proceed AndAlso Not CheckStartConditions(Me.FileLogger.AddLogger("Check start conditions")) Then
             Proceed = False
         End If
@@ -382,10 +372,9 @@ Public Class FormFastenerStack
 
         Dim Success As Boolean = True
 
-        'If Not IO.File.Exists(Me.FastenerFilename) Then
-        '    Success = False
-        '    Me.FileLogger.AddMessage($"Fastener not found: '{Me.FastenerFilename}'")
-        'End If
+        If Not FMain.CheckStartConditions("", SEAppOnly:=False, _ErrorLogger) Then
+            Success = False
+        End If
 
         If Not (Me.Units = "in" Or Me.Units = "mm") Then
             Success = False
