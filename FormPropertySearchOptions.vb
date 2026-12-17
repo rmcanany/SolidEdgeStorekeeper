@@ -14,10 +14,10 @@
                 Dim Rows = DataGridView1.Rows
                 Rows.Clear()
 
-                For Each PropString As String In PropertiesToSearchList
-                    Dim Splitter = PropString.Split(CChar("."), count:=2)
-                    Dim SystemOrCustom As String = Splitter(0)
-                    Dim PropertyName As String = Splitter(1)
+                For Each PropSetNamePair As String In PropertiesToSearchList
+                    Dim Result = Me.PropertiesData.SplitPropSetNamePair(PropSetNamePair)
+                    Dim SystemOrCustom As String = Result.Propset
+                    Dim PropertyName As String = Result.Propname
                     DataGridView1.Rows.Add(SystemOrCustom, PropertyName)
                 Next
 
@@ -414,14 +414,15 @@
         If FPP.ShowDialog() = DialogResult.OK Then
             Me.PropertiesData = FPP.PropertiesData
 
-            DataGridView1.Rows.Add(FPP.ComboBoxPropertySet.Text, FPP.ComboBoxPropertyName.Text)
+            Dim Result = Me.PropertiesData.SplitPropSetNamePair(FPP.ComboBoxPropSetNamePair.Text)
+            DataGridView1.Rows.Add(Result.Propset, Result.Propname)
 
             If FPP.AvailableListHasNewItems Then Me.CacheOutOfDate = True
         End If
     End Sub
 
     Private Sub ButtonPopulateProperties_Click(sender As Object, e As EventArgs) Handles ButtonPopulateProperties.Click
-        PropertiesData.Populate({AssemblyTemplate, PartTemplate, SheetmetalTemplate}.ToList, MaterialTable:="")
+        PropertiesData.Populate({AssemblyTemplate, PartTemplate, SheetmetalTemplate}.ToList)
         Me.CacheOutOfDate = True
     End Sub
 

@@ -94,10 +94,7 @@ Public Class HCPropertiesCache
 
         ' Record which properties are in the cache.
         For Each PD As PropertyData In Me.PropertiesData.Items
-            Dim KeyPairs As List(Of String) = FileCache.GetPropCacheKeys(PD)
-            For Each KeyPair As String In KeyPairs
-                LibCache.CachedProperties.Add(KeyPair)
-            Next
+            LibCache.CachedProperties.Add($"{PD.PropertySetName}.{PD.EnglishName}")
         Next
         Me.CachedProperties = LibCache.CachedProperties
 
@@ -143,16 +140,11 @@ Public Class HCPropertiesCache
 
         ' Check if the cache knows about all current properties.
         For Each PD As PropertyData In Me.PropertiesData.Items
-            Dim KeyPairs As List(Of String) = FileCache.GetPropCacheKeys(PD)
-            Dim OneMissing As Boolean = False
-            For Each KeyPair As String In KeyPairs
-                If Not Me.CachedProperties.Contains(KeyPair) Then
-                    OneMissing = True
-                    Me.Items.Clear()
-                    Exit For
-                End If
-            Next
-            If OneMissing Then Exit For
+            If Not Me.CachedProperties.Contains($"{PD.PropertySetName}.{PD.EnglishName}") Then
+                Me.Items.Clear()
+                Exit For
+            End If
+
         Next
 
         For Each Filename As String In Filenames
@@ -291,43 +283,18 @@ Public Class FileCache
     Public Sub PopulateProps(SSDoc As HCStructuredStorageDoc, PropertiesData As HCPropertiesData)
         Me.PropCaches.Clear()
 
-        For Each tmpPropertyData As PropertyData In PropertiesData.Items
+        For Each tmpPD As PropertyData In PropertiesData.Items
+            Dim Propset = tmpPD.PropertySetName.ToString
+            Dim Propname = tmpPD.EnglishName
 
-            Dim KeyList As List(Of String) = GetPropCacheKeys(tmpPropertyData)
+            Dim Value = SSDoc.GetPropValue(Propset, Propname)
 
-            For Each KeyPair As String In KeyList
-                Dim SplitList = KeyPair.Split("."c, count:=2)
+            If Value Is Nothing Then Continue For
+            If TypeOf Value Is String AndAlso CStr(Value).Trim = "" Then Continue For
 
-                Dim Propset = SplitList(0)
-                Dim Propname = SplitList(1)
-                Dim Value = SSDoc.GetPropValue(Propset, Propname)
-
-                If Value Is Nothing Then Continue For
-                If TypeOf Value Is String AndAlso CStr(Value).Trim = "" Then Continue For
-
-                Me.PropCaches(KeyPair) = Value
-            Next
+            Me.PropCaches($"{Propset}.{Propname}") = Value
         Next
 
     End Sub
-
-    Shared Function GetPropCacheKeys(PD As PropertyData) As List(Of String)
-        Dim KeyList As New List(Of String)
-
-        Dim SystemConstant = PropertyData.PropertySetNameConstants.System
-        Dim CustomConstant = PropertyData.PropertySetNameConstants.Custom
-
-        If PD.PropertySetName = SystemConstant OrElse PD.PropertySetName = CustomConstant Then
-            Dim PropertySetName = PD.PropertySetName.ToString
-            Dim EnglishName As String = PD.EnglishName
-            KeyList.Add($"{PropertySetName}.{EnglishName}")
-            If PD.IsDuplicate Then
-                Dim Name = PD.Name
-                KeyList.Add($"Custom.{Name}")
-            End If
-        End If
-
-        Return KeyList
-    End Function
 
 End Class

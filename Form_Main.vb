@@ -3258,25 +3258,19 @@ Public Class Form_Main
             StartLogger.AddMessage($"Properties to search not specified")
         Else
             Dim MissingProps As New List(Of String)
-            For Each PropsetPropnamePair In PropertiesToSearchList
-                Dim Splitter = PropsetPropnamePair.Split("."c, count:=2)
-                If Not Splitter.Count = 2 Then
-                    MissingProps.Add(PropsetPropnamePair)
+            For Each PropSetNamePair In PropertiesToSearchList
+                Dim Result = Me.PropertiesData.SplitPropSetNamePair(PropSetNamePair)
+                If Result.Propset = "" Then
+                    MissingProps.Add(PropSetNamePair)
                     Continue For
                 End If
-                Dim Propset = Splitter(0)
-                Dim Propname = Splitter(1)
+
+                Dim Propset = Result.Propset
+                Dim Propname = Result.Propname
 
                 Dim tmpPropertyData As PropertyData = Me.PropertiesData.GetPropertyData(Propset, Propname)
 
-                ' Custom properties that have a duplicate name in System properties
-                ' are stored as a System property with .IsDuplicate set to True.
-                If tmpPropertyData Is Nothing AndAlso Propset.Equals("Custom", StringComparison.OrdinalIgnoreCase) Then
-                    tmpPropertyData = Me.PropertiesData.GetPropertyData(Propname)
-                    If tmpPropertyData IsNot Nothing AndAlso Not tmpPropertyData.IsDuplicate Then tmpPropertyData = Nothing
-                End If
-
-                If tmpPropertyData Is Nothing Then MissingProps.Add(PropsetPropnamePair)
+                If tmpPropertyData Is Nothing Then MissingProps.Add(PropSetNamePair)
 
             Next
             If MissingProps.Count > 0 Then
@@ -3313,6 +3307,7 @@ Public Class Form_Main
         If Not CheckPropertySearchStartConditions(StartLogger) Then
             ErrorLogger.ReportErrors(UseMessageBox:=True)
             Exit Sub
+
         ElseIf Me.PropertyCacheOutOfDate Then
             Dim s As String = ""
             s = $"The property cache is out of date.{vbCrLf}"
@@ -3339,11 +3334,11 @@ Public Class Form_Main
 
             Dim ValueList As New List(Of String)
 
-            For Each PropsetPropnamePair In PropertiesToSearchList
+            For Each PropSetNamePair In PropertiesToSearchList
 
-                Dim Splitter = PropsetPropnamePair.Split("."c, count:=2)
-                Dim Propset = Splitter(0)
-                Dim Propname = Splitter(1)
+                Dim Result = Me.PropertiesData.SplitPropSetNamePair(PropSetNamePair)
+                Dim Propset = Result.Propset
+                Dim Propname = Result.Propname
 
                 If Propset.Equals("System", StringComparison.OrdinalIgnoreCase) Then
                     Dim tmpPropertyData = Me.PropertiesData.GetPropertyData(Propset, Propname)

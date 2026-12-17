@@ -23,150 +23,137 @@ Partial Class FormPropertyPicker
     <System.Diagnostics.DebuggerStepThrough()> _
     Private Sub InitializeComponent()
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(FormPropertyPicker))
-        Me.ToolStrip1 = New System.Windows.Forms.ToolStrip()
-        Me.ButtonPropOnly = New System.Windows.Forms.ToolStripButton()
-        Me.ButtonPropAndIndex = New System.Windows.Forms.ToolStripButton()
-        Me.ToolStripSeparator1 = New System.Windows.Forms.ToolStripSeparator()
-        Me.ButtonShowAll = New System.Windows.Forms.ToolStripButton()
-        Me.ButtonAddProp = New System.Windows.Forms.ToolStripButton()
-        Me.ComboBoxPropertyName = New System.Windows.Forms.ComboBox()
-        Me.ButtonOK = New System.Windows.Forms.Button()
-        Me.ButtonCancel = New System.Windows.Forms.Button()
-        Me.ComboBoxPropertySet = New System.Windows.Forms.ComboBox()
-        Me.ButtonHelp = New System.Windows.Forms.Button()
-        Me.ToolStrip1.SuspendLayout()
-        Me.SuspendLayout()
-        '
-        'ToolStrip1
-        '
-        Me.ToolStrip1.Items.AddRange(New System.Windows.Forms.ToolStripItem() {Me.ButtonPropOnly, Me.ButtonPropAndIndex, Me.ToolStripSeparator1, Me.ButtonShowAll, Me.ButtonAddProp})
-        Me.ToolStrip1.Location = New System.Drawing.Point(0, 0)
-        Me.ToolStrip1.Name = "ToolStrip1"
-        Me.ToolStrip1.RenderMode = System.Windows.Forms.ToolStripRenderMode.Professional
-        Me.ToolStrip1.Size = New System.Drawing.Size(333, 25)
-        Me.ToolStrip1.TabIndex = 0
-        Me.ToolStrip1.Text = "ToolStrip1"
-        '
-        'ButtonPropOnly
-        '
-        Me.ButtonPropOnly.Checked = True
-        Me.ButtonPropOnly.CheckOnClick = True
-        Me.ButtonPropOnly.CheckState = System.Windows.Forms.CheckState.Checked
-        Me.ButtonPropOnly.Font = New System.Drawing.Font("Microsoft Sans Serif", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ButtonPropOnly.Image = My.Resources.Checked
-        Me.ButtonPropOnly.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.ButtonPropOnly.ImageTransparentColor = System.Drawing.Color.Magenta
-        Me.ButtonPropOnly.Name = "ButtonPropOnly"
-        Me.ButtonPropOnly.Size = New System.Drawing.Size(57, 22)
-        Me.ButtonPropOnly.Text = "%{~}"
-        Me.ButtonPropOnly.TextAlign = System.Drawing.ContentAlignment.MiddleRight
-        Me.ButtonPropOnly.ToolTipText = "Property only"
-        '
-        'ButtonPropAndIndex
-        '
-        Me.ButtonPropAndIndex.CheckOnClick = True
-        Me.ButtonPropAndIndex.Font = New System.Drawing.Font("Microsoft Sans Serif", 9.0!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.ButtonPropAndIndex.Image = My.Resources.Unchecked
-        Me.ButtonPropAndIndex.ImageTransparentColor = System.Drawing.Color.Magenta
-        Me.ButtonPropAndIndex.Name = "ButtonPropAndIndex"
-        Me.ButtonPropAndIndex.Size = New System.Drawing.Size(79, 22)
-        Me.ButtonPropAndIndex.Text = "%{~|R1}"
-        '
-        'ToolStripSeparator1
-        '
-        Me.ToolStripSeparator1.Name = "ToolStripSeparator1"
-        Me.ToolStripSeparator1.Size = New System.Drawing.Size(6, 25)
-        '
-        'ButtonShowAll
-        '
-        Me.ButtonShowAll.CheckOnClick = True
-        Me.ButtonShowAll.Image = My.Resources.Unchecked
-        Me.ButtonShowAll.ImageTransparentColor = System.Drawing.Color.Magenta
-        Me.ButtonShowAll.Name = "ButtonShowAll"
-        Me.ButtonShowAll.Size = New System.Drawing.Size(106, 22)
-        Me.ButtonShowAll.Text = "Show All Props"
-        '
-        'ButtonAddProp
-        '
-        Me.ButtonAddProp.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text
-        Me.ButtonAddProp.Image = CType(resources.GetObject("ButtonAddProp.Image"), System.Drawing.Image)
-        Me.ButtonAddProp.ImageTransparentColor = System.Drawing.Color.Magenta
-        Me.ButtonAddProp.Name = "ButtonAddProp"
-        Me.ButtonAddProp.Size = New System.Drawing.Size(61, 22)
-        Me.ButtonAddProp.Text = "Add Prop"
-        '
-        'ComboBoxPropertyName
-        '
-        Me.ComboBoxPropertyName.Anchor = CType(((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left) _
-            Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.ComboBoxPropertyName.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.ComboBoxPropertyName.FormattingEnabled = True
-        Me.ComboBoxPropertyName.Location = New System.Drawing.Point(100, 35)
-        Me.ComboBoxPropertyName.Name = "ComboBoxPropertyName"
-        Me.ComboBoxPropertyName.Size = New System.Drawing.Size(221, 23)
-        Me.ComboBoxPropertyName.TabIndex = 1
-        '
-        'ButtonOK
-        '
-        Me.ButtonOK.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.ButtonOK.Location = New System.Drawing.Point(56, 69)
-        Me.ButtonOK.Name = "ButtonOK"
-        Me.ButtonOK.Size = New System.Drawing.Size(85, 23)
-        Me.ButtonOK.TabIndex = 2
-        Me.ButtonOK.Text = "OK"
-        Me.ButtonOK.UseVisualStyleBackColor = True
-        '
-        'ButtonCancel
-        '
-        Me.ButtonCancel.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.ButtonCancel.Location = New System.Drawing.Point(146, 69)
-        Me.ButtonCancel.Name = "ButtonCancel"
-        Me.ButtonCancel.Size = New System.Drawing.Size(85, 23)
-        Me.ButtonCancel.TabIndex = 3
-        Me.ButtonCancel.Text = "Cancel"
-        Me.ButtonCancel.UseVisualStyleBackColor = True
-        '
-        'ComboBoxPropertySet
-        '
-        Me.ComboBoxPropertySet.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.ComboBoxPropertySet.FormattingEnabled = True
-        Me.ComboBoxPropertySet.Items.AddRange(New Object() {"", "System", "Custom"})
-        Me.ComboBoxPropertySet.Location = New System.Drawing.Point(10, 35)
-        Me.ComboBoxPropertySet.Name = "ComboBoxPropertySet"
-        Me.ComboBoxPropertySet.Size = New System.Drawing.Size(84, 23)
-        Me.ComboBoxPropertySet.TabIndex = 4
-        '
-        'ButtonHelp
-        '
-        Me.ButtonHelp.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.ButtonHelp.Location = New System.Drawing.Point(236, 69)
-        Me.ButtonHelp.Name = "ButtonHelp"
-        Me.ButtonHelp.Size = New System.Drawing.Size(85, 23)
-        Me.ButtonHelp.TabIndex = 5
-        Me.ButtonHelp.Text = "Help"
-        Me.ButtonHelp.UseVisualStyleBackColor = True
-        '
-        'FormPropertyPicker
-        '
-        Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
-        Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.ClientSize = New System.Drawing.Size(333, 101)
-        Me.Controls.Add(Me.ButtonHelp)
-        Me.Controls.Add(Me.ComboBoxPropertySet)
-        Me.Controls.Add(Me.ButtonCancel)
-        Me.Controls.Add(Me.ButtonOK)
-        Me.Controls.Add(Me.ComboBoxPropertyName)
-        Me.Controls.Add(Me.ToolStrip1)
-        Me.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.Icon = CType(resources.GetObject("$this.Icon"), System.Drawing.Icon)
-        Me.Margin = New System.Windows.Forms.Padding(4)
-        Me.Name = "FormPropertyPicker"
-        Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent
-        Me.Text = "Property Selector"
-        Me.ToolStrip1.ResumeLayout(False)
-        Me.ToolStrip1.PerformLayout()
-        Me.ResumeLayout(False)
-        Me.PerformLayout()
+        ToolStrip1 = New ToolStrip()
+        ButtonPropOnly = New ToolStripButton()
+        ButtonPropAndIndex = New ToolStripButton()
+        ToolStripSeparator1 = New ToolStripSeparator()
+        ButtonShowAll = New ToolStripButton()
+        ButtonAddProp = New ToolStripButton()
+        ComboBoxPropSetNamePair = New ComboBox()
+        ButtonOK = New Button()
+        ButtonCancel = New Button()
+        ButtonHelp = New Button()
+        ToolStrip1.SuspendLayout()
+        SuspendLayout()
+        ' 
+        ' ToolStrip1
+        ' 
+        ToolStrip1.Items.AddRange(New ToolStripItem() {ButtonPropOnly, ButtonPropAndIndex, ToolStripSeparator1, ButtonShowAll, ButtonAddProp})
+        ToolStrip1.Location = New Point(0, 0)
+        ToolStrip1.Name = "ToolStrip1"
+        ToolStrip1.RenderMode = ToolStripRenderMode.Professional
+        ToolStrip1.Size = New Size(333, 25)
+        ToolStrip1.TabIndex = 0
+        ToolStrip1.Text = "ToolStrip1"
+        ' 
+        ' ButtonPropOnly
+        ' 
+        ButtonPropOnly.Checked = True
+        ButtonPropOnly.CheckOnClick = True
+        ButtonPropOnly.CheckState = CheckState.Checked
+        ButtonPropOnly.Font = New Font("Microsoft Sans Serif", 9F, FontStyle.Bold, GraphicsUnit.Point, CByte(0))
+        ButtonPropOnly.Image = My.Resources.Resources.Checked
+        ButtonPropOnly.ImageAlign = ContentAlignment.MiddleLeft
+        ButtonPropOnly.ImageTransparentColor = Color.Magenta
+        ButtonPropOnly.Name = "ButtonPropOnly"
+        ButtonPropOnly.Size = New Size(57, 22)
+        ButtonPropOnly.Text = "%{~}"
+        ButtonPropOnly.TextAlign = ContentAlignment.MiddleRight
+        ButtonPropOnly.ToolTipText = "Property only"
+        ' 
+        ' ButtonPropAndIndex
+        ' 
+        ButtonPropAndIndex.CheckOnClick = True
+        ButtonPropAndIndex.Font = New Font("Microsoft Sans Serif", 9F, FontStyle.Bold, GraphicsUnit.Point, CByte(0))
+        ButtonPropAndIndex.Image = My.Resources.Resources.Unchecked
+        ButtonPropAndIndex.ImageTransparentColor = Color.Magenta
+        ButtonPropAndIndex.Name = "ButtonPropAndIndex"
+        ButtonPropAndIndex.Size = New Size(79, 22)
+        ButtonPropAndIndex.Text = "%{~|R1}"
+        ' 
+        ' ToolStripSeparator1
+        ' 
+        ToolStripSeparator1.Name = "ToolStripSeparator1"
+        ToolStripSeparator1.Size = New Size(6, 25)
+        ' 
+        ' ButtonShowAll
+        ' 
+        ButtonShowAll.CheckOnClick = True
+        ButtonShowAll.Image = My.Resources.Resources.Unchecked
+        ButtonShowAll.ImageTransparentColor = Color.Magenta
+        ButtonShowAll.Name = "ButtonShowAll"
+        ButtonShowAll.Size = New Size(106, 22)
+        ButtonShowAll.Text = "Show All Props"
+        ' 
+        ' ButtonAddProp
+        ' 
+        ButtonAddProp.DisplayStyle = ToolStripItemDisplayStyle.Text
+        ButtonAddProp.Image = CType(resources.GetObject("ButtonAddProp.Image"), Image)
+        ButtonAddProp.ImageTransparentColor = Color.Magenta
+        ButtonAddProp.Name = "ButtonAddProp"
+        ButtonAddProp.Size = New Size(61, 22)
+        ButtonAddProp.Text = "Add Prop"
+        ' 
+        ' ComboBoxPropSetNamePair
+        ' 
+        ComboBoxPropSetNamePair.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        ComboBoxPropSetNamePair.DropDownStyle = ComboBoxStyle.DropDownList
+        ComboBoxPropSetNamePair.FormattingEnabled = True
+        ComboBoxPropSetNamePair.Location = New Point(12, 35)
+        ComboBoxPropSetNamePair.Name = "ComboBoxPropSetNamePair"
+        ComboBoxPropSetNamePair.Size = New Size(309, 23)
+        ComboBoxPropSetNamePair.TabIndex = 1
+        ' 
+        ' ButtonOK
+        ' 
+        ButtonOK.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        ButtonOK.Location = New Point(56, 69)
+        ButtonOK.Name = "ButtonOK"
+        ButtonOK.Size = New Size(85, 23)
+        ButtonOK.TabIndex = 2
+        ButtonOK.Text = "OK"
+        ButtonOK.UseVisualStyleBackColor = True
+        ' 
+        ' ButtonCancel
+        ' 
+        ButtonCancel.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        ButtonCancel.Location = New Point(146, 69)
+        ButtonCancel.Name = "ButtonCancel"
+        ButtonCancel.Size = New Size(85, 23)
+        ButtonCancel.TabIndex = 3
+        ButtonCancel.Text = "Cancel"
+        ButtonCancel.UseVisualStyleBackColor = True
+        ' 
+        ' ButtonHelp
+        ' 
+        ButtonHelp.Anchor = AnchorStyles.Bottom Or AnchorStyles.Right
+        ButtonHelp.Location = New Point(236, 69)
+        ButtonHelp.Name = "ButtonHelp"
+        ButtonHelp.Size = New Size(85, 23)
+        ButtonHelp.TabIndex = 5
+        ButtonHelp.Text = "Help"
+        ButtonHelp.UseVisualStyleBackColor = True
+        ' 
+        ' FormPropertyPicker
+        ' 
+        AutoScaleDimensions = New SizeF(7F, 15F)
+        AutoScaleMode = AutoScaleMode.Font
+        ClientSize = New Size(333, 101)
+        Controls.Add(ButtonHelp)
+        Controls.Add(ButtonCancel)
+        Controls.Add(ButtonOK)
+        Controls.Add(ComboBoxPropSetNamePair)
+        Controls.Add(ToolStrip1)
+        Font = New Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        Icon = CType(resources.GetObject("$this.Icon"), Icon)
+        Margin = New Padding(4)
+        Name = "FormPropertyPicker"
+        StartPosition = FormStartPosition.CenterParent
+        Text = "Property Selector"
+        ToolStrip1.ResumeLayout(False)
+        ToolStrip1.PerformLayout()
+        ResumeLayout(False)
+        PerformLayout()
 
     End Sub
 
@@ -175,10 +162,9 @@ Partial Class FormPropertyPicker
     Friend WithEvents ButtonPropAndIndex As ToolStripButton
     Friend WithEvents ToolStripSeparator1 As ToolStripSeparator
     Friend WithEvents ButtonShowAll As ToolStripButton
-    Friend WithEvents ComboBoxPropertyName As ComboBox
+    Friend WithEvents ComboBoxPropSetNamePair As ComboBox
     Friend WithEvents ButtonOK As Button
     Friend WithEvents ButtonCancel As Button
-    Friend WithEvents ComboBoxPropertySet As ComboBox
     Friend WithEvents ButtonAddProp As ToolStripButton
     Friend WithEvents ButtonHelp As Button
 End Class
