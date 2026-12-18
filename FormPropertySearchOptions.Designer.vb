@@ -30,7 +30,6 @@ Partial Class FormPropertySearchOptions
         ButtonAssemblyTemplate = New Button()
         Label1 = New Label()
         DataGridView1 = New DataGridView()
-        SystemOrCustom = New DataGridViewTextBoxColumn()
         PropertyName = New DataGridViewTextBoxColumn()
         ContextMenuStrip1 = New ContextMenuStrip(components)
         ButtonAddProperty = New ToolStripMenuItem()
@@ -144,28 +143,27 @@ Partial Class FormPropertySearchOptions
         ' 
         ' DataGridView1
         ' 
+        DataGridView1.AllowUserToAddRows = False
+        DataGridView1.AllowUserToResizeRows = False
         DataGridView1.BackgroundColor = Color.White
         DataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize
-        DataGridView1.Columns.AddRange(New DataGridViewColumn() {SystemOrCustom, PropertyName})
+        DataGridView1.Columns.AddRange(New DataGridViewColumn() {PropertyName})
         TableLayoutPanel1.SetColumnSpan(DataGridView1, 2)
         DataGridView1.ContextMenuStrip = ContextMenuStrip1
         DataGridView1.Dock = DockStyle.Fill
         DataGridView1.Location = New Point(3, 33)
         DataGridView1.Name = "DataGridView1"
+        DataGridView1.ReadOnly = True
         DataGridView1.RowHeadersWidth = 30
         DataGridView1.Size = New Size(421, 147)
         DataGridView1.TabIndex = 8
         ' 
-        ' SystemOrCustom
-        ' 
-        SystemOrCustom.HeaderText = "System/Custom"
-        SystemOrCustom.Name = "SystemOrCustom"
-        ' 
         ' PropertyName
         ' 
         PropertyName.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
-        PropertyName.HeaderText = "Property Name"
+        PropertyName.HeaderText = "Property"
         PropertyName.Name = "PropertyName"
+        PropertyName.ReadOnly = True
         ' 
         ' ContextMenuStrip1
         ' 
@@ -384,8 +382,6 @@ Partial Class FormPropertySearchOptions
     Friend WithEvents ButtonOK As Button
     Friend WithEvents DataGridView1 As DataGridView
     Friend WithEvents Label2 As Label
-    Friend WithEvents SystemOrCustom As DataGridViewTextBoxColumn
-    Friend WithEvents PropertyName As DataGridViewTextBoxColumn
     Friend WithEvents ButtonHelp As Button
     Friend WithEvents LabelAssemblyTemplate As Label
     Friend WithEvents LabelPartTemplate As Label
@@ -402,4 +398,5 @@ Partial Class FormPropertySearchOptions
     Friend WithEvents ContextMenuStrip1 As ContextMenuStrip
     Friend WithEvents ButtonAddProperty As ToolStripMenuItem
     Friend WithEvents ToolTip1 As ToolTip
+    Friend WithEvents PropertyName As DataGridViewTextBoxColumn
 End Class

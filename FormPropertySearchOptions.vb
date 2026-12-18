@@ -15,10 +15,7 @@
                 Rows.Clear()
 
                 For Each PropSetNamePair As String In PropertiesToSearchList
-                    Dim Result = Me.PropertiesData.SplitPropSetNamePair(PropSetNamePair)
-                    Dim SystemOrCustom As String = Result.Propset
-                    Dim PropertyName As String = Result.Propname
-                    DataGridView1.Rows.Add(SystemOrCustom, PropertyName)
+                    DataGridView1.Rows.Add(PropSetNamePair)
                 Next
 
                 DataGridView1.ClearSelection()
@@ -177,29 +174,9 @@
 
         Dim tmpPropertiesToSearchList As New List(Of String)
 
-        Dim s As String = ""
         For Each tmpRow As DataGridViewRow In DataGridView1.Rows
-            If Not tmpRow.IsNewRow Then
-                Dim SystemOrCustom As String = tmpRow.Cells("SystemOrCustom").Value
-                If SystemOrCustom Is Nothing Then SystemOrCustom = ""
-                Dim PropertyName As String = tmpRow.Cells("PropertyName").Value
-                If PropertyName Is Nothing Then PropertyName = ""
-
-                If Not PropertyName.Trim = "" Then
-                    If SystemOrCustom.ToLower = "system" Or SystemOrCustom.ToLower = "custom" Then
-                        tmpPropertiesToSearchList.Add($"{SystemOrCustom}.{PropertyName}")
-                    Else
-                        s = $"{s}    {PropertyName}{vbCrLf}"
-                    End If
-                End If
-            End If
+            tmpPropertiesToSearchList.Add(tmpRow.Cells("PropertyName").Value)
         Next
-
-        If Not s = "" Then
-            s = $"Type ('System' or 'Custom') missing{vbCrLf}{s}"
-            MsgBox(s, vbOKOnly, "Property type not specified")
-            Exit Sub
-        End If
 
         Me.PropertiesToSearchList = tmpPropertiesToSearchList
 
@@ -414,8 +391,19 @@
         If FPP.ShowDialog() = DialogResult.OK Then
             Me.PropertiesData = FPP.PropertiesData
 
-            Dim Result = Me.PropertiesData.SplitPropSetNamePair(FPP.ComboBoxPropSetNamePair.Text)
-            DataGridView1.Rows.Add(Result.Propset, Result.Propname)
+            Dim AlreadyPresent As Boolean = False
+            For Each tmpRow As DataGridViewRow In DataGridView1.Rows
+                If tmpRow.Cells("PropertyName").Value = FPP.ComboBoxPropSetNamePair.Text Then
+                    AlreadyPresent = True
+                    Exit For
+                End If
+            Next
+
+            If Not AlreadyPresent Then
+                DataGridView1.Rows.Add(FPP.ComboBoxPropSetNamePair.Text)
+            Else
+                MsgBox($"Property already on the list '{FPP.ComboBoxPropSetNamePair.Text}'")
+            End If
 
             If FPP.AvailableListHasNewItems Then Me.CacheOutOfDate = True
         End If

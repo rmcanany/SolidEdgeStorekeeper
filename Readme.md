@@ -333,7 +333,7 @@ Click the options button ![Options](media/Support_16.png) to display the followi
 
 #### Properties to Search
 
-This is where you select the properties of vendor-style parts you need to search.  To do so, right-click the list and select `Add property`.  
+This is where you select the properties of vendor-style parts you need to search.  To do so, right-click the list and select `Add property`.  To delete one or more rows, select them then hit the delete key.
 
 <p align="center">
   <img src="media/property_picker.png">
