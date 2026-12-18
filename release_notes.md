@@ -15,9 +15,26 @@ Feel free to report bugs and/or ideas for improvement on the [<ins>**Solid Edge 
 
 ## V2026.2
 
+### Property Search
+
+Added several improvements for speed and reliability.  (With assistance from **@Claude**.  Thank you!)
+
+<p align="center">
+  <img src="media/property_search_options.png">
+</p>
+
+The cache is noticeably faster, primarily because unused properties are no longer indexed.  Also, the number of files can be limited to selected directories, rather than the whole library.  Since property search is primarily for vendor-style parts, this can cut down the amount of stored data significantly.  
+
+Previously, creating a cache was optional; now it is required.  After upgrading, click Update before your first search. The first build may take a while; after that, updates only read files that changed.
+
+The program now tracks settings changes, and notifies you if one causes the cache to go out of date.  It does so by turning the Update button orange, as shown above.  While the program can detect internal changes, it does not check the library itself.  It does show the time of the last update; you can use that to decide when it's time for a refresh.
+
+Duplicate properties, like the two shown above, are supported as before.  However, it is now easier to see which property set (`System` or `Custom`) you are using.
+
 ### Other
 
-- Fixed some typos in Fastener Stack component paths for the SE2019 dataset.  (Thank you **@MaxHeuwekemeijer!**)
+- Fixed some typos and other inconsistencies in the data sets.  (Thank you **@MaxHeuwekemeijer** and **@Claude!**)
+- Solid Edge no longer has to be running to start the program.  The check has been pushed to the processing step, where it belongs.
 
  
 ## V2026.1
