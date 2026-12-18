@@ -5,7 +5,12 @@
   <span class="description">Robert McAnany 2026</span>
 </div>
 
-## CREDITS
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/icons8-gold-star-16.png">
+<img src="media/spacer.png">
+CREDITS</h2></summary>
 
 **Contributors**  
 @[Francesco Arfilli], @TeeVar, @Seva
@@ -27,7 +32,14 @@
 
 > Another excellent utility. Appreciate your contributions to the community. 
 
-## DESCRIPTION
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/Info-16.png">
+<img src="media/spacer.png">
+DESCRIPTION</h2></summary>
 
 Solid Edge Storekeeper is a utility to create, organize, and share standard parts.  It is free and open source.   
 
@@ -93,7 +105,14 @@ Uh-oh.  The Marketing guy just showed up.  He wants to *"Synergize our stakehold
 
 Sorry about that.  Let's move on.
 
-## INSTALLATION
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/TaskSaveAs.png">
+<img src="media/spacer.png">
+INSTALLATION</h2></summary>
 
 Please note there is some setup required before using the program.  After completing this step, check the **Setup** section below for details.
 
@@ -119,7 +138,14 @@ The data and templates are not in the GitHub repo.  You need to download a Relea
 
 On my machine, the executable resides in two places: `bin\Debug\net8.0-windows\` and `bin\Release\net8.0-windows\`.  I have copies of those directories in both places.
 
-## SETUP
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/Support_16.png">
+<img src="media/spacer.png">
+SETUP</h2></summary>
 
 As noted earlier, some setup is required before using the program.  If you run Solid Edge in a localized language please be sure to see the information at the end of this section.
 
@@ -139,11 +165,22 @@ The program defaults to the SE2025 dataset, which is geared towards Ansi users. 
 
 You may have more work to do if you're not using English in Solid Edge.  Open the tree data file `StorekeeperSchema.xml` and look for entries like `%{System.Title}` and update as required.  See [<ins>**Editing the Schema File**</ins>](#editing-the-schema-file) for tips on working with that file.
 
-## USING THE PROGRAM
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/icons8-key-16.png">
+<img src="media/spacer.png">
+USING THE PROGRAM</h2></summary>
 
 This section covers the details and options for getting the most out of Storekeeper.
 
-### Tree Search Toolbar
+<details open><summary>
+<h3 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/spacer.png">
+Tree Search Toolbar</h3></summary>
 
 Most options are set on the **Tree Search Options** page (see next), but those most frequently-used are located on the toolbar itself.
 
@@ -174,8 +211,13 @@ Available materials for the selected part.  If an item only has one material def
 
 - ![Options](media/Support_16.png) `Tree search options`  (see next).
 
+</details>
 
-### Tree Search Options
+<details open><summary>
+<h3 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/spacer.png">
+Tree Search Options</h3></summary>
 
 The program needs to know where to store the standard parts, and for fastener-like items, where to find the files defining their shape and spreadsheet containing their dimensions.
 
@@ -261,9 +303,29 @@ The material table is usually your normal SE material table.  However, for a qui
   - `Check for new version at startup`  
 	If you don't need a reminder about new versions, disable the check here.
 
-### Property Search Options
+</details>
 
-Additional settings for **Property Search** are accessed from that tab's toolbar.  Click the **Property Search Options** button ![Options](media/Support_16.png) to display the form.
+<details open><summary>
+<h3 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/spacer.png">
+Property Search Toolbar</h3></summary>
+
+Enter the search terms in the text box.  Click ![Search Button](media/icons8-search-16.png) to initiate the search.  All other settings are on the options page, discussed next.
+
+<p align="center">
+  <img src="media/property_search_toolbar.png">
+</p>
+
+</details>
+
+<details open><summary>
+<h3 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/spacer.png">
+Property Search Options</h3></summary>
+
+Click the options button ![Options](media/Support_16.png) to display the following form.
 
 <p align="center">
   <img src="media/property_search_options.png">
@@ -271,83 +333,51 @@ Additional settings for **Property Search** are accessed from that tab's toolbar
 
 #### Properties to Search
 
-This is where you enter the names of the properties that hold the values you want to match.  You must also specify if the property is System or Custom.  System properties are in every Solid Edge file.  Custom properties are ones you define, probably in a template.
+This is where you select the properties of vendor-style parts you need to search.  To do so, right-click the list and select `Add property`.  
+
+<p align="center">
+  <img src="media/property_picker.png">
+</p>
+
+The dialog presents the available properties (see next for how to find them.)  It normally only shows your favorites.  Click `Show All Props` to see the rest.  If you need one that was not in your templates, click `Add Prop`.  That brings up the `Customize` dialog, also discussed next.
 
 #### Solid Edge Template Files
 
-These are your normal template files, not the ones used by the program to create standard parts.  They are needed to populate the available properties, and to determine what language is in use.
+These are your normal templates, not the ones used by the program to create standard parts.  They are needed to populate the available properties, and to determine what language is in use.
 
-#### Options
-
-- `Cache library file properties for faster search`  
-  Reads all file properties and saves them in a separate file.  This can speed up searches for large libraries.  It takes some time to load the file initially; the status bar informs you of the progress.
-
-### Editing the Schema File
-
-The `schema` is where the tree structure for standard parts is defined.  The file is called `StorekeeperSchema.xml`.  Each dataset has one.  They can be found in the `Preferences\DataSE2019` and `Preferences\DataSE2025` directories.
-
-It is just a text file, you can edit it in Notepad.  A easier way is to use an XML editor.  I use the free and open source `XMLNotepad`.  It was created and is actively maintained by Microsoft.  Here are a couple of links if you want to check it out.
-
-[<ins>**Home Page**</ins>](https://microsoft.github.io/XmlNotepad/), 
-[<ins>**Download**</ins>](https://microsoft.github.io/XmlNotepad/#install/), 
-[<ins>**Tutorial**</ins>](https://www.youtube.com/watch?v=bmchxiu_oV0) (from the package author), and 
-[<ins>**Help Documentation.**</ins>](https://microsoft.github.io/XmlNotepad/#help/overview/)
-
-Note, this is a quick overview of how to work with the `schema` file.  For details, see the [<ins>**Customization**</ins>](#customization) section below.
-
-#### Setting up the Editor
-
-You can launch your Xml editor from Storekeeper.  On the **Tree Options Page**, click the `Edit schema` button.  The first time you do, it will ask you to navigate to the executable.
-
-The location was probably chosen by the installer, not you.  The program tries to help.  It first looks for `XMLNotepad`; if found, it opens the location of `XmlNotepad.exe`.  If not, the dialog provides a search box; you could try that.  By the way, for (regular) Notepad, try looking here: `C:\Windows\notepad.exe`.
-
-If you change the file, make sure to save before closing.  Then to update, click the `Reload Xml` button.
-
-To change your choice of editor, \<SHIFT>-click the `Edit schema` button.  
-
-Following are a few examples of working with the `schema` file.  They were done in `XMLNotepad`.
-
-#### Find/Replace
-
-To update text across the whole file, use `Edit > Replace`.  To keep from messing up Xml metadata, set the `Search Filter` to `Text`.
+Once you select your templates, click `Populate` to make them available to the program.  There are a lot of properties in a Solid Edge file.  Click `Customize` to select your favorites.
 
 <p align="center">
-  <img src="media/xmlnotepad_find_replace.png">
+  <img src="media/properties_customize.png">
 </p>
 
-#### Add Items
+If a property is not in your templates, right-click the Favorites list and select `Add property manually`.  Simply type in the name and select its Property Set, `System` or `Custom`.  System properties are in every SE file.  Custom are ones you add, probably in a template.
 
-Add new items to the dataset using copy/paste.  Right click an item and select Copy.
+#### Property Cache
 
-<p align="center">
-  <img src="media/xmlnotepad_copy.png">
-</p>
+The cache is a stand-alone file that contains property information for your library.  It speeds up searches, but can be slow to build, especially for large libraries on a network.  
 
-Scroll up to the category header, right click it and select Paste.
+The cache is required for property search to function.  To build it, click `Update`.  
 
-<p align="center">
-  <img src="media/xmlnotepad_paste.png">
-</p>
+The status bar shows the progress.  You can halt an update before it finishes.  Click the `Stop` button to do so.  Any information already found is saved, so re-starting an update doesn't redo previous work.
 
-Change the name and enter the relevant information.  To move it to a new location, drag it up or down the tree.
+As noted previously, vendor-style parts need to be in your library.  If you place them in one or more subdirectories, you can narrow your search to those.  Click `Directories` to choose them.
 
-<p align="center">
-  <img src="media/xmlnotepad_edited.png">
-</p>
+The cache can become out of date.  Certain changes, such as repopulating from templates, are detected by the program.  For those, it will color the `Update` button orange.  It does not detect changes to the library itself.  
 
-#### Remove Items
+The program shows the date of the last update.  If it has been a while, or you know the library has changed, it may be time to run it again.  Unless you've added properties since the last update, whether manually or by populating from different templates, updates can be pretty quick.  The cache records the last save date for each file.  If one hasn't changed, which is very common in libraries, the program skips it.
 
-To delete an item, select it and hit the Delete key.
+</details>
 
-<p align="center">
-  <img src="media/xmlnotepad_deleted.png">
-</p>
 
-#### Creating a New Category
+</details>
 
-You can copy/paste entire categories.  The provided dataset has one, `Custom_Demo`, meant for that purpose.  Recall for the paste step, you choose the node under which the copied item is to appear.  In this case that would probably be the root, `Solid_Edge_Storekeeper`.
-
-## AUTOMATIC PATTERNING
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/auto_pattern_enabled.png">
+<img src="media/spacer.png">
+AUTOMATIC PATTERNING</h2></summary>
 
 Standard parts, especially fasteners, are frequently patterned after placement.  If this option is enabled and the feature to which a part has been assembled is a member of a pattern, the program attempts to pattern the part.  There are currently a couple of limitations.  
 
@@ -357,23 +387,14 @@ Standard parts, especially fasteners, are frequently patterned after placement. 
 
 - It is sometimes unable to create a pattern when placing a fastener to a part located in a subasembly.  In some cases, it helps to save the top-level assembly and try again.
 
-## FAVORITES
+</details>
 
-As mentioned above, in the tree search panel, you can have all available parts shown, or just your favorites.
-
-To set favorites for entire categories, edit	`StorekeeperSchema.xml`.  (See [<ins>**Editing the Schema File**</ins>](#editing-the-schema-file).)  Set the `FavoritesFormula` `#text` as needed.
-
-<p align="center">
-  <img src="media/xmlnotepad_favorites_formula.png">
-</p>
-
-For the `companion spreadsheets`, it is a line by line choice.
-
-<p align="center">
-  <img src="media/favorites_companion_spreadsheet.png">
-</p>
-
-## FASTENER STACK
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/fastener_stack_16.png">
+<img src="media/spacer.png">
+FASTENER STACK</h2></summary>
 
 A fastener stack is a grouping that consists of a fastener and related components, such as washers and nuts.  To create one, on the `Tree Search` dialog, right-click a fastener and select the `Fastener stack` command.  The following form is shown.
 
@@ -449,29 +470,109 @@ Here are the default contents of `FlatWasherSE2025.json`.
 
 As you may recognize, it is a comma-delimited list in `JSON` format.  You can edit the files in Notepad to point to the desired node(s) in the `*.xml` tree.
 
-<details><summary><h2 style="margin:0px; display:inline-block">PRE-POPULATING THE LIBRARY</h2></summary>
+</details>
 
-**Note, this feature is temporarily disabled.  It does not yet support multiple materials per category.**
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/favorites_enabled.png">
+<img src="media/spacer.png">
+FAVORITES</h2></summary>
 
-You can add items to the library ahead of time.  Enable the `Pre-populate` checkbox to get started.  
+As mentioned above, in the tree search panel, you can have all available parts shown, or just your favorites.
 
-Note, for items with multiple materials available, the material must be selected before starting this process.  Click on an applicable item and select the desired material when prompted.
+To set favorites for entire categories, edit `StorekeeperSchema.xml`.  (See [<ins>**Editing the Schema File**</ins>](#editing-the-schema-file).)  Set the `FavoritesFormula` `#text` to `True` or `False` as needed.
 
 <p align="center">
-  <img src="media/prepopulate_library.png">
+  <img src="media/xmlnotepad_favorites_formula.png">
 </p>
 
-To select an item, enable its checkbox.  Enabling the checkbox of a category header will select all items (including subcategories) below it.  You can select a category, then de-select any items you don't want included.  
+For the `companion spreadsheets`, it is a line by line choice.
 
-Once satisfied with the selection, click `Add to library` to start the process.  After you do, the `Close` button text changes to `Stop`.  Click that to stop processing.  It may take a few seconds to register.  It doesn't hurt to click it twice.
-
-To avoid confusion, the `Add to assembly` shortcut is disabled in this mode.  Uncheck `Pre-populate` to get it back.
-
-One handy feature missing in the `TreeView` control is `Multiselect`.  That means you cannot select a range with click followed by SHIFT-click.  It may be possible to add code to implement it, but it's not available now.
+<p align="center">
+  <img src="media/favorites_companion_spreadsheet.png">
+</p>
 
 </details>
 
-## CREATING NEW TEMPLATES
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/icons8_list_view_16.png">
+<img src="media/spacer.png">
+EDITING THE SCHEMA FILE</h2></summary>
+
+The `schema` is where the tree structure for standard parts is defined.  The file is called `StorekeeperSchema.xml`.  Each dataset has one.  They can be found in the `Preferences\DataSE2019`, `Preferences\DataSE2019_PL` and `Preferences\DataSE2025` directories.
+
+It is just a text file, you can edit it in Notepad.  An easier way is to use an XML editor.  I use the free and open source `XMLNotepad`.  It was created and is actively maintained by Microsoft.  Here are a couple of links if you want to check it out.
+
+[<ins>**Home Page**</ins>](https://microsoft.github.io/XmlNotepad/), 
+[<ins>**Download**</ins>](https://microsoft.github.io/XmlNotepad/#install/), 
+[<ins>**Tutorial**</ins>](https://www.youtube.com/watch?v=bmchxiu_oV0) (from the package author), and 
+[<ins>**Help Documentation.**</ins>](https://microsoft.github.io/XmlNotepad/#help/overview/)
+
+Note, this is a quick overview of how to work with the `schema` file.  For details, see the [<ins>**Customization**</ins>](#customization) section below.
+
+#### Setting up the Editor
+
+You can launch your Xml editor from Storekeeper.  On the **Tree Options Page**, click the `Edit schema` button.  The first time you do, it will ask you to navigate to the executable.
+
+The location was probably chosen by the installer, not you.  The program tries to help.  It first looks for `XMLNotepad`; if found, it opens the location of `XmlNotepad.exe`.  If not, the dialog provides a search box; you could try that.  By the way, for (regular) Notepad, try looking here: `C:\Windows\notepad.exe`.
+
+If you change the file, make sure to save before closing.  Then to update, click the `Reload Xml` button.
+
+To change your choice of editor, \<SHIFT>-click the `Edit schema` button.  
+
+Following are a few examples of working with the `schema` file.  They were done in `XMLNotepad`.
+
+#### Find/Replace
+
+To update text across the whole file, use `Edit > Replace`.  To keep from messing up Xml metadata, set the `Search Filter` to `Text`.
+
+<p align="center">
+  <img src="media/xmlnotepad_find_replace.png">
+</p>
+
+#### Add Items
+
+Add new items to the dataset using copy/paste.  Right click an item and select Copy.
+
+<p align="center">
+  <img src="media/xmlnotepad_copy.png">
+</p>
+
+Scroll up to the category header, right click it and select Paste.
+
+<p align="center">
+  <img src="media/xmlnotepad_paste.png">
+</p>
+
+Change the name and enter the relevant information.  To move it to a new location, drag it up or down the tree.
+
+<p align="center">
+  <img src="media/xmlnotepad_edited.png">
+</p>
+
+#### Remove Items
+
+To delete an item, select it and hit the Delete key.
+
+<p align="center">
+  <img src="media/xmlnotepad_deleted.png">
+</p>
+
+#### Creating a New Category
+
+You can copy/paste entire categories.  The provided dataset has one, `Custom_Demo`, meant for that purpose.  Recall for the paste step, you choose the node under which the copied item is to appear.  In this case that would probably be the root, `Solid_Edge_Storekeeper`.
+
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/SE_par.png">
+<img src="media/spacer.png">
+CREATING NEW TEMPLATES</h2></summary>
 
 You are of course free to create new templates any way you see fit.  However, if you plan to contribute your awesome work to the project, there are a couple of things to keep in mind.
 
@@ -530,7 +631,14 @@ ThreadFaceStyle.TextureScaleY = CSng(7 / NumThreads)
 
 Storekeeper needs to know the length of the thread.  Rather than making the program try to figure it out, you supply it explicitly in the template's variable table.  The variable must be called `ThreadTextureLength`.  You supply a formula from the other parameters to set it.  Take a look at `AnsiFastenersBHCS.par` and `AnsiFastenersNutHex.par` for a couple of examples.
 
-## CUSTOMIZATION
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/icons8-choose-16.png">
+<img src="media/spacer.png">
+CUSTOMIZATION</h2></summary>
 
 The following is for those who want to customize the program.  You may want to do that eventually, but you can safely skip this section if you're just getting started.
 
@@ -564,7 +672,7 @@ The different *types* tell the program how they are to be used.
 
 Unlike the `companion spreadsheets`, the tree structure is defined in an XML file.  Previously a spreadsheet was used for this purpose; it was horrible.  If you have a customized spreadsheet from previous versions, you can convert it to the new format.  See the separate section below.
 
-The `schema` file is called `StorekeeperSchema.xml`.  The program looks for it in `Preferences\DataSE2019` or `Preferences\DataSE2025`.  
+The `schema` file is called `StorekeeperSchema.xml`.  The program looks for it in `Preferences\DataSE2019`, `Preferences\DataSE2019_PL` or `Preferences\DataSE2025`.  
 
 Here's a view of the tree in XMLNotepad.
 
@@ -742,7 +850,14 @@ Still on the options page, *disable* `Read the Excel file each time the program 
 
 Finally, click `Reload Xml` once again.  Close the options dialog, and verify the tree was built correctly.
 
-## OPEN SOURCE PACKAGES
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/TaskRunExternalProgram.png">
+<img src="media/spacer.png">
+OPEN SOURCE PACKAGES</h2></summary>
 
 This project uses these awesome open source packages.
 
@@ -752,7 +867,14 @@ This project uses these awesome open source packages.
 - JSON Converter [<ins>**Newtonsoft.Json**</ins>](https://github.com/JamesNK/Newtonsoft.Json)
 - Structured storage editor [<ins>**OpenMCDF**</ins>](https://github.com/ironfede/openmcdf)
 
-## BECOME A SPONSOR
+</details>
+
+<details open><summary>
+<h2 style="margin:0px; display:inline-block">
+<img src="media/spacer.png">
+<img src="media/icons8-gold-star-16.png">
+<img src="media/spacer.png">
+BECOME A SPONSOR</h2></summary>
 
 If Storekeeper is saving you lots of time and money, we'd love to have you as a sponsor!
 
@@ -762,3 +884,4 @@ One way is through PayPal's Donate feature.
 
 Otherwise, for electronic funds transfer or other means, please email me at rmcanany@gmail.com.
 
+</details>
