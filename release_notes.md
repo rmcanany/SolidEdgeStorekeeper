@@ -25,7 +25,7 @@ Added several improvements for speed and reliability.  (With assistance from **@
 
 The cache is noticeably faster, primarily because unused properties are no longer indexed.  Also, the number of files can be limited to selected directories, rather than the whole library.  Since property search is primarily for vendor-style parts, this can cut down the amount of stored data significantly.  
 
-Previously, creating a cache was optional; now it is required.  After upgrading, click Update before your first search. The first build may take a while; after that, updates only read files that changed.
+Previously, creating a cache was optional; now it is required.  After upgrading, click Update before your first search.  The first build may take a while; after that, updates only read files that changed.
 
 The program now tracks settings changes, and notifies you if one causes the cache to go out of date.  It does so by turning the Update button orange, as shown above.  While the program can detect internal changes, it does not check the library itself.  It does show the time of the last update; you can use that to decide when it's time for a refresh.
 
