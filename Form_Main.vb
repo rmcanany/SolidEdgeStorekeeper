@@ -3137,7 +3137,7 @@ Public Class Form_Main
         Dim Node = TreeView1.SelectedNode
         If Node.Nodes.Count = 0 Then
             Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-            Me.FileLogger = Me.ErrorLogger.AddFile("Add to assembly")
+            Me.FileLogger = Me.ErrorLogger.AddLogger("Add to assembly")
             Try
                 Process()
             Catch ex As Exception
@@ -3283,7 +3283,7 @@ Public Class Form_Main
     Private Sub ButtonSearchProperties_Click(sender As Object, e As EventArgs) Handles ButtonSearchProperties.Click
 
         Dim ErrorLogger As New HCErrorLogger("Storekeeper")
-        Dim StartLogger As Logger = ErrorLogger.AddFile("Check start conditions")
+        Dim StartLogger As Logger = ErrorLogger.AddLogger("Check start conditions")
 
         If Not CheckPropertySearchStartConditions(StartLogger) Then
             ErrorLogger.ReportErrors(UseMessageBox:=True)
@@ -3382,7 +3382,7 @@ Public Class Form_Main
         Dim PropertySearchFilename As String = CStr(DataGridViewVendorParts.Rows(RowIdx).Cells(1).Value)
 
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-        Me.FileLogger = Me.ErrorLogger.AddFile("Add to assembly")
+        Me.FileLogger = Me.ErrorLogger.AddLogger("Add to assembly")
         Try
             Process(PropertySearchFilename:=PropertySearchFilename)
         Catch ex As Exception
@@ -3397,7 +3397,7 @@ Public Class Form_Main
         Dim PropertySearchFilename As String = CStr(DataGridViewVendorParts.Rows(RowIdx).Cells(1).Value)
 
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-        Me.FileLogger = Me.ErrorLogger.AddFile("Replace selected")
+        Me.FileLogger = Me.ErrorLogger.AddLogger("Replace selected")
         Try
             Process(PropertySearchFilename:=PropertySearchFilename, Replace:=True)
         Catch ex As Exception
@@ -3412,7 +3412,7 @@ Public Class Form_Main
         Dim PropertySearchFilename As String = CStr(DataGridViewVendorParts.Rows(RowIdx).Cells(1).Value)
 
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-        Me.FileLogger = Me.ErrorLogger.AddFile("Replace all")
+        Me.FileLogger = Me.ErrorLogger.AddLogger("Replace all")
         Try
             Process(PropertySearchFilename:=PropertySearchFilename, Replace:=True, ReplaceAll:=True)
         Catch ex As Exception
@@ -3515,7 +3515,7 @@ Public Class Form_Main
                 Application.DoEvents()
                 If ErrorLogger.Abort Then Exit For
                 TreeView1.SelectedNode = Node
-                FileLogger = ErrorLogger.AddFile("Add to library")
+                FileLogger = ErrorLogger.AddLogger("Add to library")
                 Node.EnsureVisible()
 
                 Try
@@ -3559,7 +3559,7 @@ Public Class Form_Main
                 Exit Sub
             End If
             Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-            Me.FileLogger = Me.ErrorLogger.AddFile("Replace selected")
+            Me.FileLogger = Me.ErrorLogger.AddLogger("Replace selected")
 
             Try
                 Process(Replace:=True)
@@ -3584,7 +3584,7 @@ Public Class Form_Main
                 Exit Sub
             End If
             Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-            Me.FileLogger = Me.ErrorLogger.AddFile("Replace all")
+            Me.FileLogger = Me.ErrorLogger.AddLogger("Replace all")
 
             Try
                 Process(Replace:=True, ReplaceAll:=True)
@@ -3607,14 +3607,14 @@ Public Class Form_Main
 
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
 
-        Dim StartLogger As Logger = Me.ErrorLogger.AddFile("Check Start Conditions")
+        Dim StartLogger As Logger = Me.ErrorLogger.AddLogger("Check Start Conditions")
         If Not CheckStartConditions(PropertySearchFilename:="", SEAppOnly:=True, StartLogger) Then
             TextBoxStatus.Text = ""
             Me.ErrorLogger.ReportErrors(UseMessageBox:=True)
             Exit Sub
         End If
 
-        Me.FileLogger = Me.ErrorLogger.AddFile("Scroll to selected")
+        Me.FileLogger = Me.ErrorLogger.AddLogger("Scroll to selected")
 
         If SEApp.ActiveSelectSet.Count = 0 Then
             Me.FileLogger.AddMessage("No parts selected in Solid Edge")

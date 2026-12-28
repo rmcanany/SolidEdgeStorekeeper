@@ -1586,7 +1586,7 @@ Public Class FormFastenerStack
 
         Dim Filename As String = IO.Path.GetFileName(Me.FastenerFilename)
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
-        Me.FileLogger = ErrorLogger.AddFile($"Fastener: {Filename}, Config: {Config}")
+        Me.FileLogger = ErrorLogger.AddLogger($"Fastener: {Filename}, Config: {Config}")
 
         Process()
 

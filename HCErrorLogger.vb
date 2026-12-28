@@ -4,7 +4,7 @@ Public Class HCErrorLogger
 
     Public Property Timestamp As String
     Public Property LogfileName As String
-    Public Property FileLoggers As List(Of Logger)
+    Public Property Loggers As List(Of Logger)
     Public Property Abort As Boolean
 
 
@@ -15,7 +15,7 @@ Public Class HCErrorLogger
 
         Me.Timestamp = System.DateTime.Now.ToString("yyyyMMdd_HHmmss")
         Me.LogfileName = $"{DirName}\{Me.Timestamp}.log"
-        Me.FileLoggers = New List(Of Logger)
+        Me.Loggers = New List(Of Logger)
         Me.Abort = False
 
     End Sub
@@ -23,7 +23,7 @@ Public Class HCErrorLogger
 
     Public Function FileLoggerHasErrors(Filename As String) As Boolean
         Dim tmpHasErrors As Boolean = False
-        For Each FileLogger As Logger In FileLoggers
+        For Each FileLogger As Logger In Loggers
             If FileLogger.Name = Filename Then
                 tmpHasErrors = FileLogger.HasErrors
                 Exit For
@@ -36,14 +36,14 @@ Public Class HCErrorLogger
         Me.Abort = True
     End Sub
 
-    Public Function AddFile(Name As String) As Logger
+    Public Function AddLogger(Name As String) As Logger
         Dim FileLogger As New Logger(Name, Nothing)
-        Me.FileLoggers.Add(FileLogger)
+        Me.Loggers.Add(FileLogger)
         Return FileLogger
     End Function
 
     Public Function HasErrors() As Boolean
-        For Each FileLogger As Logger In FileLoggers
+        For Each FileLogger As Logger In Loggers
             If FileLogger.HasErrors Then Return True
         Next
         Return False
@@ -91,7 +91,7 @@ Public Class HCErrorLogger
         Dim Outlist As New List(Of String)
 
         If HasErrors() Then
-            For Each FileLogger As Logger In FileLoggers
+            For Each FileLogger As Logger In Loggers
                 If FileLogger.HasErrors Then
                     BuildOutput(FileLogger, Outlist, Level:=0)
                 End If

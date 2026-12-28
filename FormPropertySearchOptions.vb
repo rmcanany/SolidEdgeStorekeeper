@@ -253,7 +253,7 @@
         Dim FoundFiles As New List(Of String)
         Dim FoundFilesComplete As Boolean = True
 
-        Dim FoundFilesLogger As Logger = UpdateLogger.AddFile("File search")
+        Dim FoundFilesLogger As Logger = UpdateLogger.AddLogger("File search")
         Try
             Dim Options As New IO.EnumerationOptions With {.RecurseSubdirectories = True, .IgnoreInaccessible = True}
 
@@ -299,7 +299,7 @@
 
         Dim CacheUpdateOK As Boolean = False
 
-        Dim CacheLogger As Logger = UpdateLogger.AddFile("Cache update")
+        Dim CacheLogger As Logger = UpdateLogger.AddLogger("Cache update")
         Try
             If FMain.PropertiesCache Is Nothing Then
                 ' Load problems don't matter here.  This Update rebuilds the cache anyway.
@@ -314,7 +314,7 @@
             CacheLogger.AddMessage($"Error updating cache.  Exception: '{ex.Message}'")
         End Try
 
-        Dim ResultsLogger As Logger = UpdateLogger.AddFile("Cache update results")
+        Dim ResultsLogger As Logger = UpdateLogger.AddLogger("Cache update results")
         Try
             Dim UP As New UtilsPreferences
 
