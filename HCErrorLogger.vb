@@ -21,32 +21,36 @@ Public Class HCErrorLogger
     End Sub
 
 
-    Public Function FileLoggerHasErrors(Filename As String) As Boolean
-        Dim tmpHasErrors As Boolean = False
-        For Each FileLogger As Logger In Loggers
-            If FileLogger.Name = Filename Then
-                tmpHasErrors = FileLogger.HasErrors
-                Exit For
-            End If
-        Next
-        Return tmpHasErrors
-    End Function
-
     Public Sub RequestAbort()
         Me.Abort = True
     End Sub
 
     Public Function AddLogger(Name As String) As Logger
-        Dim FileLogger As New Logger(Name, Nothing)
-        Me.Loggers.Add(FileLogger)
-        Return FileLogger
+        Dim tmpLogger As New Logger(Name, Nothing)
+        Me.Loggers.Add(tmpLogger)
+        Return tmpLogger
     End Function
 
-    Public Function HasErrors() As Boolean
-        For Each FileLogger As Logger In Loggers
-            If FileLogger.HasErrors Then Return True
+    Public Function HasErrors(Optional Loggername As String = "") As Boolean
+        For Each tmpLogger As Logger In Loggers
+            If Loggername = "" OrElse tmpLogger.Name = Loggername Then
+                If tmpLogger.HasErrors Then Return True
+            End If
         Next
         Return False
+    End Function
+
+    Public Function HasWarnings(Optional Loggername As String = "") As Boolean
+        For Each tmpLogger As Logger In Loggers
+            If Loggername = "" OrElse tmpLogger.Name = Loggername Then
+                If tmpLogger.HasWarnings Then Return True
+            End If
+        Next
+        Return False
+    End Function
+
+    Public Function HasFeedback(Optional Loggername As String = "") As Boolean
+        Return HasErrors(Loggername) OrElse HasWarnings(Loggername)
     End Function
 
     Public Sub Save()
@@ -58,42 +62,82 @@ Public Class HCErrorLogger
 
     End Sub
 
-    Public Sub ReportErrors(UseMessageBox As Boolean)
+    Public Function OKToContinue(Optional Prompt As String = "Do you wish to continue?") As Boolean
+        ' Errors: Report them and return False.
+        ' Warnings only: Report them and let the user decide.
+        ' Neither: Return True without showing anything.
+
         If Me.HasErrors Then
+            ReportErrors(UseMessageBox:=True)
+            Return False
+        End If
+
+        Dim Result As DialogResult = ReportErrors(
+        UseMessageBox:=True, Buttons:=MessageBoxButtons.YesNo, Prompt:=Prompt)
+
+        Return Not Result = DialogResult.No
+    End Function
+
+    Public Function ReportErrors(
+        UseMessageBox As Boolean,
+        Optional Buttons As MessageBoxButtons = MessageBoxButtons.OK,
+        Optional Prompt As String = ""
+        ) As DialogResult
+
+        Dim Result As DialogResult = DialogResult.OK
+
+        If Me.HasFeedback Then
             Save()
             Dim Outlist As List(Of String) = FormatReport()
 
-            If Outlist.Count > 25 Then UseMessageBox = False
+            ' Windows wraps long lines, so count one extra for every 200 characters.
+            Dim NumLines As Integer = 0
+            For Each s As String In Outlist
+                NumLines += 1 + s.Length \ 200
+            Next
 
-            If Not UseMessageBox Then
+            Dim FitsMsgbox As Boolean = NumLines <= 25
+
+            Dim ShowLog As Boolean = Not UseMessageBox OrElse Not FitsMsgbox
+            Dim ShowErrMsgbox As Boolean = Not ShowLog
+            Dim ShowPromptMsgbox As Boolean = ShowLog AndAlso (Not Buttons = MessageBoxButtons.OK OrElse Not Prompt = "")
+
+            If ShowLog Then
                 Try
-                    ' Try to use the default application to open the file.
-                    Process.Start(Me.LogfileName)
+                    Process.Start(Me.LogfileName) ' Use default application
                 Catch ex As Exception
-                    ' If none, open with notepad.exe
-                    Process.Start("notepad.exe", Me.LogfileName)
+                    Process.Start("notepad.exe", Me.LogfileName) ' Fallback
                 End Try
-            Else
+            End If
+
+            If ShowErrMsgbox Then
                 Dim Outstring As String = ""
                 For Each s As String In Outlist
                     Outstring = $"{Outstring}{s}{vbCrLf}"
                 Next
-
-                MsgBox(Outstring, vbOKOnly, "Error Logger")
-
+                If Not Prompt = "" Then
+                    Outstring = $"{Outstring}{vbCrLf}{Prompt}"
+                End If
+                Result = MessageBox.Show(Outstring, "Error Logger", Buttons)
             End If
 
+            If ShowPromptMsgbox Then
+                Dim s As String = "Please see the report that just opened."
+                If Not Prompt = "" Then s = $"{s}{vbCrLf}{vbCrLf}{Prompt}"
+                Result = MessageBox.Show(s, "Error Logger", Buttons)
+            End If
         End If
 
-    End Sub
+        Return Result
+    End Function
 
     Private Function FormatReport() As List(Of String)
         Dim Outlist As New List(Of String)
 
-        If HasErrors() Then
-            For Each FileLogger As Logger In Loggers
-                If FileLogger.HasErrors Then
-                    BuildOutput(FileLogger, Outlist, Level:=0)
+        If HasFeedback() Then
+            For Each tmpLogger As Logger In Loggers
+                If tmpLogger.HasFeedback Then
+                    BuildOutput(tmpLogger, Outlist, Level:=0)
                 End If
             Next
         End If
@@ -104,55 +148,39 @@ Public Class HCErrorLogger
     Private Sub BuildOutput(_Logger As Logger, Outlist As List(Of String), Level As Integer)
         Dim Indent As String = StrDup(4 * Level, " ")
 
-        If Level = 0 Then  ' It's the filename when executing tasks.  In that case a logger file will exist.
+        If Level = 0 Then
             If Outlist.Count > 0 Then Outlist.Add("")
+            ' When executing tasks, Logger.Name is the file name.  
+            ' TODO: Make sure it can't get this far if the file doesn't exist.
             If FileIO.FileSystem.FileExists(_Logger.Name) Then
-                Outlist.Add($"{IO.Path.GetFileName(_Logger.Name)} in {IO.Path.GetDirectoryName(_Logger.Name)}")
+                Outlist.Add($"{IO.Path.GetFileName(_Logger.Name)}  Full path: {_Logger.Name}")
             Else  ' It is being used for another purpose than executing tasks.
                 Outlist.Add(_Logger.Name)
             End If
         Else
             Outlist.Add($"{Indent}{_Logger.Name}")
-            Indent = StrDup(4 * (Level + 1), " ")
         End If
 
-        ' Split on carriage returns in the message.  Usually only occurs with Exceptions.
-        ' Wrap long lines, except those that can't be broken, like long paths.
+        Indent = StrDup(4 * (Level + 1), " ")
 
-        Dim MaxLength As Integer = 120
         For Each Message As String In _Logger.GetMessages
+            ' Split on carriage returns in the message.  Usually only occurs with Exceptions.
             Dim MessageList As List(Of String) = Message.Split({vbCrLf}, StringSplitOptions.None).ToList
-
             For Each tmpMessage As String In MessageList
-                If tmpMessage.Length + Indent.Length <= MaxLength Then
-                    Outlist.Add($"{Indent}{tmpMessage}")
-                Else
-                    Dim L As List(Of String) = tmpMessage.Split({CChar(" ")}, StringSplitOptions.RemoveEmptyEntries).ToList
-                    Dim NextChunk As String = ""
-                    For i = 0 To L.Count - 1
-                        If NextChunk = "" Then
-                            NextChunk = L(i)
-                        End If
-
-                        If i < L.Count - 1 Then
-                            If Indent.Length + NextChunk.Length + " ".Length + L(i + 1).Length > MaxLength Then
-                                Outlist.Add($"{Indent}{NextChunk}")
-                                NextChunk = ""
-                            Else
-                                NextChunk = $"{NextChunk} {L(i + 1)}"
-                            End If
-                        Else
-                            Outlist.Add($"{Indent}{NextChunk}")
-                        End If
-
-                    Next
-                End If
+                Outlist.Add($"{Indent}{tmpMessage}")
             Next
+        Next
 
+        For Each Warning As String In _Logger.GetWarnings
+            ' Split on carriage returns in the Warning.  Usually only occurs with Exceptions.
+            Dim WarningList As List(Of String) = Warning.Split({vbCrLf}, StringSplitOptions.None).ToList
+            For Each tmpWarning As String In WarningList
+                Outlist.Add($"{Indent}{tmpWarning}")
+            Next
         Next
 
         For Each tmpLogger As Logger In _Logger.Loggers
-            If tmpLogger.HasErrors Then
+            If tmpLogger.HasFeedback Then
                 BuildOutput(tmpLogger, Outlist, Level + 1)
             End If
         Next
@@ -166,6 +194,15 @@ Public Class Logger
     Public Property Loggers As List(Of Logger)
     Public Property HasErrors As Boolean
     Private Property Messages As List(Of String)
+    Public Property HasWarnings As Boolean
+    Private Property Warnings As List(Of String)
+
+    ReadOnly Property HasFeedback As Boolean
+        Get
+            Return HasErrors OrElse HasWarnings
+        End Get
+    End Property
+
 
     Public Sub New(_Name As String, _Parent As Logger)
         Me.Name = _Name
@@ -173,7 +210,10 @@ Public Class Logger
         Me.Loggers = New List(Of Logger)
         Me.HasErrors = False
         Me.Messages = New List(Of String)
+        Me.HasWarnings = False
+        Me.Warnings = New List(Of String)
     End Sub
+
 
     Public Function AddLogger(Name As String) As Logger
         Dim SubLogger As New Logger(Name, Me)
@@ -195,12 +235,41 @@ Public Class Logger
 
     End Sub
 
+    Public Sub AddMessageOnce(Message As String)
+        If Not ContainsMessage(NormalizeMessage(Message)) Then AddMessage(Message)
+    End Sub
+
+    Public Sub AddWarning(Warning As String)
+        Me.HasWarnings = True
+        Dim W = $"Warning: {Warning}"
+        Me.Warnings.Add(NormalizeMessage(W))
+
+        ' Propagate warning flag up to parent loggers
+        Dim tmpParent As Logger = Me.Parent
+
+        While tmpParent IsNot Nothing
+            tmpParent.HasWarnings = True
+            tmpParent = tmpParent.Parent
+        End While
+
+    End Sub
+
+    Public Sub AddWarningOnce(Warning As String)
+        Dim W = $"Warning: {Warning}"
+        If Not Me.Warnings.Contains(NormalizeMessage(W)) Then AddWarning(Warning)
+    End Sub
+
     Public Function ContainsMessage(Message As String) As Boolean
+        ' TODO: Replace with AddMessageOnce in all callers.
         Return Me.Messages.Contains(NormalizeMessage(Message))
     End Function
 
     Public Function GetMessages() As List(Of String)
         Return Me.Messages
+    End Function
+
+    Public Function GetWarnings() As List(Of String)
+        Return Me.Warnings
     End Function
 
     Private Function NormalizeMessage(Message As String) As String
