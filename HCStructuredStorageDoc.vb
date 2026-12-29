@@ -1,4 +1,7 @@
-﻿' https://support.sw.siemens.com/en-US/knowledge-base/PL8758767
+﻿' This file is shared with Storekeeper.  Keep the two copies identical.
+' Housekeeper-only code goes in HCStructuredStorageDocFormulas.vb.
+
+' https://support.sw.siemens.com/en-US/knowledge-base/PL8758767
 ' https://community.sw.siemens.com/s/question/0D5Vb000006uL9iKAE/how-to-repair-corrupt-daft-drawing-file
 
 Option Strict On
@@ -12,7 +15,7 @@ Option Strict On
 'Imports OpenMcdf.Extensions.OLEProperties
 'Imports PanoramicData.NCalcExtensions
 
-Public Class HCStructuredStorageDoc
+Partial Public Class HCStructuredStorageDoc
 
     Public Property FullName As String
     Public Property OpenReadWrite As Boolean
@@ -25,10 +28,7 @@ Public Class HCStructuredStorageDoc
     Private Property PropertiesData As HCPropertiesData
     Private Property MatTable As MaterialTable
     Private Property DocType As String 'asm, dft, par, psm, mtl
-    'Private Property BlkLibrary As BlockLibrary
-    Private Property Vars As Variables
-    Private Property ExposedVariablePropIDs As List(Of UInteger)
-
+    Private Property BlkLibrary As BlockLibrary
 
     Public Enum StatusSecurityMapping
         ssmAvailable = 0
@@ -49,12 +49,13 @@ Public Class HCStructuredStorageDoc
             If _OpenReadWrite Then
                 Me.cf = OpenMcdf.RootStorage.Open(Me.FullName, IO.FileMode.Open, IO.FileAccess.ReadWrite, OpenMcdf.StorageModeFlags.None)
             Else
-                Me.cf = OpenMcdf.RootStorage.OpenRead(Me.FullName)
+                Me.fs = New IO.FileStream(Me.FullName, IO.FileMode.Open, IO.FileAccess.Read, IO.FileShare.ReadWrite)
+                Me.cf = OpenMcdf.RootStorage.Open(Me.fs, OpenMcdf.StorageModeFlags.None)
             End If
         Catch ex As Exception
             If Me.fs IsNot Nothing Then Me.fs.Close()
             Me.fs = Nothing
-            Throw New Exception($"Unable to open {IO.Path.GetFileName(Me.FullName)}.  {ex.Message}")
+            Throw New Exception($"Unable to open {IO.Path.GetFileName(Me.FullName)}.  Exception: {ex.Message}")
         End Try
 
         Me.DocType = IO.Path.GetExtension(FullName).ToLower.Replace(".", "")
@@ -104,40 +105,22 @@ Public Class HCStructuredStorageDoc
         Dim Extension As String = IO.Path.GetExtension(Me.FullName)
 
         If Not Extension = ".mtl" Then
-            Throw New Exception(String.Format("'{0}' is not a material table file", IO.Path.GetFileName(Me.FullName)))
+            Throw New Exception($"'{IO.Path.GetFileName(Me.FullName)}' is not a material table file")
         End If
 
         Me.MatTable = New MaterialTable(Me.cf)
     End Sub
 
 
-    'Public Sub ReadBlockLibrary()
-    '    Dim Extension As String = IO.Path.GetExtension(Me.FullName)
-
-    '    If Not Extension = ".dft" Then
-    '        Throw New Exception(String.Format("Cannot process blocks for '{0}' file types", Extension))
-    '    End If
-
-    '    Me.BlkLibrary = New BlockLibrary(Me.cf, Me.FullName)
-    'End Sub
-
-    Public Sub ReadVariables()
+    Public Sub ReadBlockLibrary()
         Dim Extension As String = IO.Path.GetExtension(Me.FullName)
 
-        If Extension = ".dft" Then
-            Throw New Exception(String.Format("Cannot get variable names for '{0}' file types", Extension))
+        If Not Extension = ".dft" Then
+            Throw New Exception($"Cannot process blocks for '{Extension}' file types")
         End If
 
-        Me.Vars = New Variables(Me.cf, Me.FullName)
+        Me.BlkLibrary = New BlockLibrary(Me.cf, Me.FullName)
     End Sub
-
-    Public Function GetVariable(Name As String) As SolidEdgeExplorerDLL.Variable
-        Dim tmpVariable As SolidEdgeExplorerDLL.Variable = Nothing
-        If Me.Vars IsNot Nothing Then
-            tmpVariable = Me.Vars.GetVariable(Name)
-        End If
-        Return tmpVariable
-    End Function
 
 
     Public Function IsFOA() As Boolean
@@ -180,9 +163,9 @@ Public Class HCStructuredStorageDoc
     End Function
 
     Public Function GetPropTypeName(PropSetName As String, PropNameEnglish As String) As String
-        ' Returns "" if the property is not found
+        ' Returns Nothing if the property is not found
 
-        Dim TypeName As String = ""
+        Dim TypeName As String = Nothing
         Dim VTType As OpenMcdf.Ole.VTPropertyType = Nothing
 
         If Me.PropSets Is Nothing Then
@@ -207,10 +190,8 @@ Public Class HCStructuredStorageDoc
                 Case = OpenMcdf.Ole.VTPropertyType.VT_R8
                     TypeName = "Double"
                 Case Else
-                    TypeName = ""
-                    ' TODO: Error logging
-                    'Dim s = GetType(HCStructuredStorageDoc).FullName
-                    'MsgBox(String.Format("In {0}: Property type {1} not recognized", s, VTType.ToString))
+                    Dim s = GetType(HCStructuredStorageDoc).FullName
+                    MsgBox($"In {s}: Property type {VTType.ToString} not recognized")
             End Select
         End If
 
@@ -263,7 +244,7 @@ Public Class HCStructuredStorageDoc
     End Function
 
     Public Function DeleteProp(PropSetName As String, PropNameEnglish As String) As Boolean
-        Dim Success As Boolean = False
+        Dim Success As Boolean = True
 
         If Me.PropSets Is Nothing Then
             Throw New Exception("Properties not initialized")
@@ -277,6 +258,8 @@ Public Class HCStructuredStorageDoc
             Dim Prop = GetProp(PropSetName, PropNameEnglish)
             If Prop IsNot Nothing Then
                 Success = PropSet.DeleteProp(PropNameEnglish)
+            Else
+                ' Not an error to not delete a non-existent property
             End If
         End If
 
@@ -374,7 +357,9 @@ Public Class HCStructuredStorageDoc
         For Each _PropSet As PropertySet In Me.PropSets.Items
             If Not _PropSet.Name = "Custom" Then
                 For Each _Prop As Prop In _PropSet.Items
-                    If Not PropNames.Contains(_Prop.Name) Then PropNames.Add(String.Format("{0}, {1}, {2}", _PropSet.Name, CStr(_Prop.PropertyIdentifier), _Prop.Name))
+                    If Not PropNames.Contains(_Prop.Name) Then
+                        PropNames.Add($"{_PropSet.Name}, {CStr(_Prop.PropertyIdentifier)}, {_Prop.Name}")
+                    End If
                 Next
             End If
         Next
@@ -382,237 +367,7 @@ Public Class HCStructuredStorageDoc
         Return PropNames
     End Function
 
-    Public Function IsExposedVariable(PropName As String) As Boolean
 
-        If Me.Vars Is Nothing Then
-            Me.Vars = New Variables(Me.cf, Me.FullName)
-            Me.ExposedVariablePropIDs = Me.Vars.ExposedVariablePropIDs
-        End If
-
-        Dim tmpProp As Prop = GetProp("Custom", PropName)
-
-        Return tmpProp IsNot Nothing AndAlso Me.ExposedVariablePropIDs.Contains(tmpProp.PropertyIdentifier)
-
-    End Function
-
-    Public Function SubstitutePropertyFormulas(
-         InString As String,
-         ErrorLogger As Logger,
-         Optional IsExpression As Boolean = False
-         ) As String
-
-        ' Replaces property formulas in a string.
-        ' Returns Nothing if an error occurs
-
-        ' Examples
-        ' "Material: %{System.Material}, Engineer: %{Custom.Engineer}" --> "Material: STEEL, Engineer: FRED"
-        ' "%{System.Titulo}"                                           --> "Ciao Pizza!"
-        ' "%{Custom.Engineer|R1}"                                      --> "Fred" (From index reference 1)
-        ' "%{Server.Query|R3}"                                         --> "Some response from server" (From server query 3)
-
-        If Me.PropSets Is Nothing Then
-            Throw New Exception("Properties not initialized")
-        End If
-
-        Dim OutString As String = Nothing
-
-        Dim UC As New UtilsCommon
-        Dim UP As New UtilsPreferences
-
-        Dim Proceed As Boolean = True
-
-        Dim DocValues As New List(Of String)
-        Dim DocValue As String
-
-        Dim Formulas As New List(Of String)
-        Dim Formula As String
-
-        Dim Matches As Text.RegularExpressions.MatchCollection
-        Dim MatchString As Text.RegularExpressions.Match
-        Dim Pattern As String
-
-        Dim ExpressionLanguage As String = ""
-
-        ' Any number of substrings that start with "%{" and end with the first encountered "}".
-        Pattern = "%{[^}]*}"
-        Matches = Text.RegularExpressions.Regex.Matches(InString, Pattern)
-        If Matches.Count = 0 Then
-            OutString = InString
-            Proceed = False
-        Else
-            For Each MatchString In Matches
-                Formulas.Add(MatchString.Value)
-            Next
-        End If
-
-        If Proceed Then
-            For Each Formula In Formulas
-                DocValue = ProcessFormula(Formula, ErrorLogger, IsExpression)
-                If DocValue Is Nothing Then
-                    ErrorLogger.AddMessage($"Could not process formula '{Formula}'")
-                    Return Nothing
-                Else
-                    If Not IsExpression Then
-                        DocValues.Add(DocValue)
-                    Else
-                        DocValues.Add(DocValue.Replace("""", """"""))
-                    End If
-                End If
-            Next
-        End If
-
-        If Proceed Then
-            OutString = InString
-
-            For i = 0 To DocValues.Count - 1
-                OutString = OutString.Replace(Formulas(i), DocValues(i))
-            Next
-
-        End If
-
-        Return OutString
-    End Function
-
-    Public Function GetAllProps() As List(Of Tuple(Of String, String, String, Object))
-
-        ' A better way should be to use PropertiesData.
-        ' Then get properties with SSDoc.GetProp(Propsetname, EnglishName).
-        ' PropertiesData has pre-filtered properties and useful metadata
-        ' like EnglishName, TypeName, localized Name, etc.
-        '
-        ' 
-        ' Returns a list of tuples.  Each tuple contains these values.
-        ' (
-        '    PropertySetActualName as String,
-        '    PropertyNameEnglish as String,
-        '    PropertyTypeName as String,
-        '    PropertyValue as Object
-        ' )
-
-        Dim PropTuples As New List(Of Tuple(Of String, String, String, Object))
-        Dim PropTuple As Tuple(Of String, String, String, Object)
-
-        For Each _PropSet As PropertySet In Me.PropSets.Items
-            For Each _Prop As Prop In _PropSet.Items
-                Dim TypeName As String = Nothing
-                Select Case _Prop.VTType
-                    Case = OpenMcdf.Ole.VTPropertyType.VT_BOOL
-                        TypeName = "boolean"
-                    Case = OpenMcdf.Ole.VTPropertyType.VT_I4
-                        TypeName = "int32"
-                    Case = OpenMcdf.Ole.VTPropertyType.VT_LPSTR, OpenMcdf.Ole.VTPropertyType.VT_LPWSTR
-                        TypeName = "string"
-                    Case = OpenMcdf.Ole.VTPropertyType.VT_FILETIME
-                        TypeName = "datetime"
-                    Case = OpenMcdf.Ole.VTPropertyType.VT_R8
-                        TypeName = "double"
-                    Case Else ' Skip unneeded codepage, Byte, and others
-                        Continue For
-                End Select
-
-                PropTuple = Tuple.Create(_PropSet.Name, _Prop.Name, TypeName, _Prop.Value)
-                PropTuples.Add(PropTuple)
-
-            Next
-        Next
-
-
-        Return PropTuples
-    End Function
-
-
-    Private Function ProcessFormula(
-        Formula As String,
-        ErrorLogger As Logger,
-        IsExpression As Boolean
-        ) As String
-
-        Dim DocValue As String = Nothing
-
-        Dim UC As New UtilsCommon
-
-        Dim PropertySetName As String
-        Dim PropertyName As String
-        Dim PropertyNameEnglish As String = Nothing
-        Dim ModelIdx As Integer
-
-        Dim LinkName As String
-
-
-        PropertySetName = UC.PropSetFromFormula(Formula)
-        PropertyName = UC.PropNameFromFormula(Formula)
-        ModelIdx = UC.ModelIdxFromFormula(Formula)
-
-        If Not ((PropertySetName = "System") Or (PropertySetName = "Custom") Or (PropertySetName = "Server")) Then
-            ErrorLogger.AddMessage($"PropertySet not recognized '{PropertySetName}'")
-            Return Nothing
-        End If
-
-        Dim tmpPropertyData As PropertyData = Me.PropertiesData.GetPropertyData(PropertySetName, PropertyName)
-        If tmpPropertyData IsNot Nothing Then
-            PropertyNameEnglish = tmpPropertyData.EnglishName
-        Else
-            ErrorLogger.AddMessage($"Property not recognized '{PropertyName}'")
-            Return Nothing
-        End If
-
-        If Not IsNothing(PropertyNameEnglish) Then
-
-            If ModelIdx = 0 Then
-                DocValue = CStr(GetPropValue(PropertySetName, PropertyNameEnglish))
-                If DocValue Is Nothing Then
-                    If Not IsExpression Then
-                        ErrorLogger.AddMessage($"No value found for '{PropertySetName}.{PropertyNameEnglish}'")
-                        Return Nothing
-                    Else
-                        DocValue = "<Nothing>"
-                    End If
-                End If
-
-            Else
-                If Me.LinkNames Is Nothing Then
-                    ErrorLogger.AddMessage("LinkNames not initialized")
-                    Return Nothing
-                End If
-
-                If Not Me.DocType = "dft" Then
-                    ErrorLogger.AddMessage($"*.{DocType} files do not support '|R1' type references")
-                    Return Nothing
-                End If
-
-                If ModelIdx > Me.LinkNames.Items.Count Then
-                    Return Nothing
-                End If
-
-                LinkName = Me.LinkNames.Items(ModelIdx - 1)
-
-                Dim SSDoc As HCStructuredStorageDoc = Nothing
-                Try
-                    SSDoc = New HCStructuredStorageDoc(LinkName, _OpenReadWrite:=False)
-                    SSDoc.ReadProperties(Me.PropertiesData)
-                Catch ex As Exception
-                    If SSDoc IsNot Nothing Then SSDoc.Close()
-                    Return Nothing
-                End Try
-
-                DocValue = CStr(SSDoc.GetPropValue(PropertySetName, PropertyNameEnglish))
-                If DocValue Is Nothing Then
-                    If Not IsExpression Then
-                        SSDoc.Close()
-                        Return Nothing
-                    Else
-                        DocValue = "<Nothing>"
-                    End If
-                End If
-
-                SSDoc.Close()
-            End If
-
-        End If
-
-        Return DocValue
-
-    End Function
 
     Private Function GetProp(
         PropSetName As String,
@@ -691,7 +446,7 @@ Public Class HCStructuredStorageDoc
             Try
                 OutList = IO.File.ReadAllLines(Outfile).ToList
             Catch ex As Exception
-                MsgBox("Error reading Outfile")
+                MsgBox($"Error reading {Outfile}.  Exception: {ex.Message}")
             End Try
         End If
 
@@ -700,7 +455,7 @@ Public Class HCStructuredStorageDoc
         Try
             IO.File.WriteAllLines(Outfile, OutList)
         Catch ex As Exception
-            MsgBox("Error saving Outfile")
+            MsgBox($"Error saving {Outfile}.  Exception: {ex.Message}")
         End Try
 
 
@@ -784,12 +539,12 @@ Public Class HCStructuredStorageDoc
         Return Me.MatTable.CustomMaterialPropertiesTypes
     End Function
 
-    'Public Function GetBlockLibraryBlockNames() As List(Of String)
-    '    If Me.BlkLibrary Is Nothing Then
-    '        Throw New Exception("Block library not initialized")
-    '    End If
-    '    Return Me.BlkLibrary.Items
-    'End Function
+    Public Function GetBlockLibraryBlockNames() As List(Of String)
+        If Me.BlkLibrary Is Nothing Then
+            Throw New Exception("Block library not initialized")
+        End If
+        Return Me.BlkLibrary.Items
+    End Function
 
     Private Class PropertySets
         Public Property Items As List(Of PropertySet)
@@ -818,6 +573,8 @@ Public Class HCStructuredStorageDoc
             tmpPropertySetNames.AddRange({"SummaryInformation", "DocumentSummaryInformation", "ExtendedSummaryInformation"})
             tmpPropertySetNames.AddRange({"ProjectInformation", "MechanicalModeling", "Custom"})
 
+            'Dim cs As CFStream = Nothing
+            'Dim co As OLEPropertiesContainer = Nothing
             Dim cs As OpenMcdf.CfbStream = Nothing
             Dim co As OpenMcdf.Ole.OlePropertiesContainer = Nothing
 
@@ -839,6 +596,7 @@ Public Class HCStructuredStorageDoc
                     End If
                 Else
                     ' The Custom PropertySet needs the same cs and co as DocumentSummaryInformation, not copies.
+                    'If (cs IsNot Nothing) And (cs IsNot Nothing) Then
                     If (cs IsNot Nothing) And (co IsNot Nothing) Then
                         Me.Items.Add(New PropertySet(Me.cf, PropertySetName, Me.OpenReadWrite, cs, co))
                         PropertySetNames.Add(PropertySetName)
@@ -1091,6 +849,7 @@ Public Class HCStructuredStorageDoc
 
         Public Sub Save()
             Me.co.Save(Me.cs)
+            'Me.cf.Commit()
         End Sub
 
         Public Function AddProp(PropertyNameEnglish As String, Value As Object) As Boolean
@@ -1124,6 +883,28 @@ Public Class HCStructuredStorageDoc
                 ' Probably consult PropertiesData to find that information.
                 ' 20260419 update:  Adding a custom property so possibly no entry in PropertiesData.
                 ' Could maybe key off of the Value's Type instead.
+
+                'OLEProp = UserProperties.NewProperty(VTPropertyType.VT_LPSTR, NewPropertyId)
+
+                ' From OpenMcdf.Ole.Tests
+                'OleProperty managerProp = co.CreateProperty(VTPropertyType.VT_LPSTR, 0x0000000E, "PIDDSI_MANAGER");
+                'co.Add(managerProp);
+
+                '' 20260419 Not sure this is still needed.  It wasn't done in OpenMcdf.Ole.Tests.
+                'UserProperties.PropertyNames(NewPropertyId) = PropertyNameEnglish
+                'OLEProp = UserProperties.CreateProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, NewPropertyId)
+
+                ''OLEProp = UserProperties.CreateProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, NewPropertyId, PropertyNameEnglish)
+                'OLEProp.Value = Value.ToString
+
+                'UserProperties.Add(OLEProp)
+
+                'Me.co.Save(Me.cs)
+
+                'using CfbStream dsiStream = cf.OpenStream(PropertySetNames.DocSummaryInformation);
+                '            OlePropertiesContainer co = new(dsiStream);
+                '            OlePropertiesContainer userProperties = co.UserDefinedProperties!;
+                '            userProperties.AddUserDefinedProperty(VTPropertyType.VT_LPSTR, "StringProperty").Value = "Hello";
 
                 OLEProp = UserProperties.AddUserDefinedProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, PropertyNameEnglish)
                 OLEProp.Value = Value.ToString
@@ -1264,6 +1045,7 @@ Public Class HCStructuredStorageDoc
 
                 Try
                     UDP.RemoveProperty(tmpPropertyIdentifier)
+                    'UDP.PropertyNames(tmpPropertyIdentifier) = tmpName
 
                     Select Case ToTypeName
                         Case "int32"
@@ -1372,6 +1154,7 @@ Public Class HCStructuredStorageDoc
             Dim RootStorages As New List(Of OpenMcdf.Storage)
 
             If Me.IsFOA Then
+                'Me.cf.RootStorage.VisitEntries(Sub(item) If item.IsStorage Then RootStorages.Add(CType(item, CFStorage)), recursive:=False)
                 RootStorages = SSTools.GetStorages(Me.cf, "*")
             Else
                 RootStorages.Add(Me.cf)
@@ -1393,6 +1176,7 @@ Public Class HCStructuredStorageDoc
 
         Private Function ProcessRootStorage(RootStorage As OpenMcdf.Storage) As List(Of String)
             Dim FullNames As New List(Of String)
+            'Dim AllStorages As New List(Of OpenMcdf.Storage)
             Dim JSiteStorages As New List(Of OpenMcdf.Storage)
 
             Dim DocType As String = IO.Path.GetExtension(Me.ContainingFileFullName).ToLower
@@ -1430,7 +1214,7 @@ Public Class HCStructuredStorageDoc
                             JSiteStreamNames.Add(JSiteStream.EntryInfo.Name)
                         Next
 
-                        Dim OLEName = String.Format("{0}Ole", ChrW(1))
+                        Dim OLEName = $"{ChrW(1)}Ole"
 
                         If (JSiteStreamNames.Contains(OLEName)) And (JSiteStreamNames.Contains("JProperties")) Then
                             If CheckJProperties(SSTools.GetStream(JSiteStorage, "JProperties")) Then
@@ -1487,9 +1271,11 @@ Public Class HCStructuredStorageDoc
             Dim RELATIVE As String = ""   ' THIRD FILENAME
             Dim CONTAINER As String = ""  ' Derived from ABSOLUTE.  Used to see if the link is in the container directory
 
+            'Dim ByteArray As Byte() = OLEStream.GetData
             Dim ByteArray As Byte() = SSTools.GetData(OLEStream)
 
-            Dim FilenamesDict = ExtractFilenamesFromByteArray(ByteArray, IsAttachmentsStream:=False)
+            Dim AllFilenames As List(Of String) = Nothing
+            Dim FilenamesDict = ExtractFilenamesFromByteArray(ByteArray, IsAttachmentsStream:=False, AllFilenames:=AllFilenames)
 
             If FilenamesDict IsNot Nothing Then
                 ABSOLUTE = FilenamesDict("ABSOLUTE")
@@ -1523,7 +1309,7 @@ Public Class HCStructuredStorageDoc
                         Select Case Target.ToUpper
                             Case "ABSOLUTE"
                                 If DocType = ".asm" Then
-                                    If AttachmentNamesList.Contains(ABSOLUTE) Then
+                                    If AttachmentNamesList.Contains(ABSOLUTE, StringComparer.OrdinalIgnoreCase) Then
                                         BadName = ABSOLUTE
                                         Exit For
                                     End If
@@ -1533,7 +1319,9 @@ Public Class HCStructuredStorageDoc
                                 End If
                             Case "RELATIVE"
                                 If DocType = ".asm" Then
-                                    If AttachmentNamesList.Contains(CONTAINER) Then
+                                    ' Intentionally tests CONTAINER, not RELATIVE: matching RELATIVE reports a computed
+                                    ' (often 8.3) path instead of the stored ABSOLUTE name the user recognizes.
+                                    If AttachmentNamesList.Contains(CONTAINER, StringComparer.OrdinalIgnoreCase) Then
                                         BadName = RELATIVE
                                         Exit For
                                     End If
@@ -1543,7 +1331,7 @@ Public Class HCStructuredStorageDoc
                                 End If
                             Case "CONTAINER"
                                 If DocType = ".asm" Then
-                                    If AttachmentNamesList.Contains(CONTAINER) Then
+                                    If AttachmentNamesList.Contains(CONTAINER, StringComparer.OrdinalIgnoreCase) Then
                                         BadName = CONTAINER
                                         Exit For
                                     End If
@@ -1553,6 +1341,19 @@ Public Class HCStructuredStorageDoc
                                 End If
                         End Select
                     Next
+
+                    ' Attachments can keep an older name after a part is replaced or renamed in the assembly.
+                    ' If any name stored in this JSite is in Attachments, it is still a real (missing) link.
+                    ' Report the stored ABSOLUTE name, the one the user and SE recognize.
+                    If BadName Is Nothing AndAlso DocType = ".asm" AndAlso AllFilenames IsNot Nothing Then
+                        For Each Name As String In AllFilenames
+                            If AttachmentNamesList.Contains(Name, StringComparer.OrdinalIgnoreCase) Then
+                                BadName = ABSOLUTE
+                                Exit For
+                            End If
+                        Next
+                    End If
+
                     If BadName IsNot Nothing Then
 
                         FullName = BadName 'The Items list needs this for index references to work correctly
@@ -1568,7 +1369,12 @@ Public Class HCStructuredStorageDoc
             Return FullName
         End Function
 
-        Private Function ExtractFilenamesFromByteArray(ByteArray As Byte(), IsAttachmentsStream As Boolean) As Dictionary(Of String, String)
+        Private Function ExtractFilenamesFromByteArray(
+            ByteArray As Byte(),
+            IsAttachmentsStream As Boolean,
+            Optional ByRef AllFilenames As List(Of String) = Nothing
+            ) As Dictionary(Of String, String)
+
             ' Searches the OLE byte string for model file extensions (.par, .psm, .asm, .PAR, .PSM, .ASM)
             ' Returns a dictionary
             ' {
@@ -1584,6 +1390,8 @@ Public Class HCStructuredStorageDoc
             '
             ' The IsAttachmentsStream flag simply populates the dictionary keys with
             ' all filenames (and other garbage) found in the Root/Attachments stream.
+            '
+            ' AllFilenames (optional, ByRef): receives every filename found, in search order
 
             Dim FilenamesDict As New Dictionary(Of String, String)
             Dim FilenamesList As New List(Of String)
@@ -1754,6 +1562,8 @@ Public Class HCStructuredStorageDoc
 
             End While
 
+            AllFilenames = FilenamesList
+
             If IsAttachmentsStream Then
                 For Each Filename In FilenamesList
                     FilenamesDict(Filename) = Filename
@@ -1771,7 +1581,7 @@ Public Class HCStructuredStorageDoc
 
             FilenamesDict("ABSOLUTE") = ABSOLUTE
 
-            Dim CONTAINER = String.Format(".\{0}", IO.Path.GetFileName(ABSOLUTE))
+            Dim CONTAINER = $".\{IO.Path.GetFileName(ABSOLUTE)}"
             CONTAINER = IO.Path.GetFullPath(IO.Path.Combine(ContainerFileDirectory, CONTAINER))
 
             FilenamesDict("CONTAINER") = CONTAINER
@@ -1804,11 +1614,11 @@ Public Class HCStructuredStorageDoc
                     Prefix = ".\"
                 Else
                     For j = 0 To RelativeMotion - 2
-                        Prefix = String.Format("{0}..\", Prefix)
+                        Prefix = $"{Prefix}..\"
                     Next
                 End If
 
-                Filename = String.Format("{0}{1}", Prefix, Filename)
+                Filename = $"{Prefix}{Filename}"
 
                 'Create full path from relative path
                 Dim ContainerFileDirectory = IO.Path.GetDirectoryName(Me.ContainingFileFullName)
@@ -1871,6 +1681,8 @@ Public Class HCStructuredStorageDoc
             Dim ByteArray As Byte() = SSTools.GetData(JPropertiesStream)
 
             Dim ValidArray As Byte() = {&H4F, &H4C, &H45, &H53, &H40, &H0, &H1, &H0}
+            ' Below, index 5 changes from &H0 to &H10.  It marks a mirror assembly's link to its source.
+            Dim ValidMirrorAssyArray As Byte() = {&H4F, &H4C, &H45, &H53, &H40, &H10, &H1, &H0}
 
             If ByteArray Is Nothing OrElse Not ByteArray.Count = ValidArray.Count Then
                 ValidStream = False
@@ -1879,7 +1691,7 @@ Public Class HCStructuredStorageDoc
             If ValidStream Then
                 ' Note the last ValidArray byte is not checked.  It appears to be some sort of file counter
                 For i = 0 To ValidArray.Count - 2
-                    If Not ByteArray(i) = ValidArray(i) Then
+                    If Not (ByteArray(i) = ValidArray(i) OrElse ByteArray(i) = ValidMirrorAssyArray(i)) Then
                         ValidStream = False
                         Exit For
                     End If
@@ -1914,7 +1726,7 @@ Public Class HCStructuredStorageDoc
 
             For Each B As Byte In ByteArray
                 If Not AsChr Then
-                    s = String.Format("{0},{1:x2}", s, B)
+                    s = $"{s},{B:x2}"
                 Else
                     If CInt(B) < 32 Then ' Non-printing
                         _s = "."
@@ -1925,7 +1737,7 @@ Public Class HCStructuredStorageDoc
                     Else
                         _s = System.Text.Encoding.ASCII.GetString({B})
                     End If
-                    s = String.Format("{0},{1}", s, _s)
+                    s = $"{s},{_s}"
                 End If
             Next
 
@@ -1983,7 +1795,7 @@ Public Class HCStructuredStorageDoc
             Dim tf As Boolean
 
             If SSDoc.PropSets Is Nothing Then
-                Throw New Exception(String.Format("Properties not initialized in '{0}'", IO.Path.GetFileName(SSDoc.FullName)))
+                Throw New Exception($"Properties not initialized in '{IO.Path.GetFileName(SSDoc.FullName)}'")
             End If
 
             If MaterialUpToDate(SSDoc) Then
@@ -2033,7 +1845,7 @@ Public Class HCStructuredStorageDoc
             Dim Threshold As Double = 0.001
 
             If SSDoc.PropSets Is Nothing Then
-                Throw New Exception(String.Format("Properties not initialized in '{0}'", IO.Path.GetFileName(SSDoc.FullName)))
+                Throw New Exception($"Properties not initialized in '{IO.Path.GetFileName(SSDoc.FullName)}'")
             End If
 
             Matl = CStr(SSDoc.GetPropValue("System", "Material"))
@@ -2247,257 +2059,105 @@ Public Class HCStructuredStorageDoc
 
     End Class
 
-    'Private Class BlockLibrary
-    '    Public Property Items As List(Of String)
-    '    Private Property FullName As String
-
-    '    Public Sub New(cf As CompoundFile, _FullName As String)
-    '        Me.FullName = _FullName
-
-    '        Dim ByteArray As Byte()
-    '        Dim AllStreams As New List(Of CFStream)
-    '        Dim BlockStream As CFStream = Nothing
-    '        'Dim RawMaterialTable As String
-
-    '        Me.Items = New List(Of String)
-
-    '        cf.RootStorage.VisitEntries(Sub(item) If item.IsStream Then AllStreams.Add(CType(item, CFStream)), recursive:=False)
-
-    '        For Each AllStream As CFStream In AllStreams
-    '            If AllStream.Name = "JBlocks" Then
-    '                BlockStream = AllStream
-    '            End If
-    '        Next
-
-    '        ByteArray = BlockStream.GetData
-
-    '        'FormatByteString(ByteArray)
-
-    '        Dim NamedBytes As List(Of List(Of Byte))
-    '        NamedBytes = GetNamesBytes(ByteArray)
-
-    '        If NamedBytes IsNot Nothing Then
-    '            For Each NamedByteList As List(Of Byte) In NamedBytes
-    '                Dim s As String = System.Text.Encoding.Unicode.GetString(NamedByteList.ToArray)
-    '                Items.Add(s)
-    '            Next
-    '        End If
-
-    '    End Sub
-
-    '    Private Function GetNamesBytes(ByteArray As Byte()) As List(Of List(Of Byte))
-
-    '        'BYTE STREAM FORMAT
-    '        '
-    '        'Strings are null-terminated (&H00) 2-byte Unicode.  MSB can be anything, LSB must be non zero.
-    '        'The first letter of each string is aligned in the diagram to more easily see the pattern.
-    '        '
-    '        '                              \|/ Number of letters in string           \|/ Last letter offset = 2 * Number of letters + 4 + 1 
-    '        '          Offset --->    0  1  2  3  4     6     8    10    12    14    16 \|/ Null terminator
-    '        '           Value --->    Z  Z NZ  Z  Z  A NZ  A NZ  A NZ  A NZ  A NZ  A NZ  Z \|/ Number of block views
-    '        '48 05 00 00 00 7f 17 00 00 00 06 00 00 00 42 00 6c 00 6f 00 63 00 6b 00 31 00 01
-    '        ' H  .  .  .  .  .  .  .  .  .  .  .  .  .  B  .  l  .  o  .  c  .  k  .  1  .  .
-    '        '                                        x                                x    /|\ This value was copied from the next row for reference
-    '        '      01 00 00 00 7e 17 00 00 05 00 00 00 56 00 69 00 65 00 77 00 31 00   
-    '        '       .  .  .  .  ~  .  .  .  .  .  .  .  V  .  i  .  e  .  w  .  1  .   
-    '        '                                        x                          x    
-    '        '               88 15 00 00 00 03 00 00 00 43 00 4f 00 47 00       
-    '        '                ?  .  .  .  .  .  .  .  .  C  .  O  .  G  .       
-    '        '                                        x              x        
-    '        '      01 00 00 00 89 15 00 00 05 00 00 00 56 00 69 00 65 00 77 00 31 00   
-    '        '       .  .  .  .  ?  .  .  .  .  .  .  .  V  .  i  .  e  .  w  .  1  .   
-    '        '                                        x                          x    
-    '        '               a3 16 00 00 00 04 00 00 00 73 00 6c 00 6f 00 74 00     
-    '        '                ?  .  .  .  .  .  .  .  .  s  .  l  .  o  .  t  .     
-    '        '                                        x                    x      
-    '        ' Value legend
-    '        '    A Anything
-    '        '   NZ Non zero
-    '        '    Z Zero
-
-    '        Dim MaxNumChars As Integer = 30
-    '        Dim MaxNumBlockViews As Integer = 2
-
-    '        Dim ByteLists As New List(Of List(Of Byte))
-    '        Dim C As Integer = ByteArray.Count
-    '        Dim NumBlockViews As Integer = 0
-
-    '        Dim SearchStart As Integer = CInt(ByteArray.Count / 2)
-
-    '        For i = SearchStart To C - 1
-
-    '            Dim ByteList As New List(Of Byte)
-
-    '            ' Check for leading pattern Z Z NZ Z Z
-    '            If i + 0 < C AndAlso Not ByteArray(i) = &H0 Then Continue For
-    '            If i + 1 < C AndAlso Not ByteArray(i + 1) = &H0 Then Continue For
-    '            If i + 2 < C AndAlso ByteArray(i + 2) = &H0 Then Continue For
-    '            If i + 3 < C AndAlso Not ByteArray(i + 3) = &H0 Then Continue For
-    '            If i + 4 < C AndAlso Not ByteArray(i + 4) = &H0 Then Continue For
-
-    '            ' Check for null terminator
-    '            If Not i + 2 < C Then Exit For
-
-    '            Dim NumChars = CInt(ByteArray(i + 2))
-    '            If NumChars > MaxNumChars Then Continue For
-    '            Dim TerminatorIdx = i + 2 * NumChars + 4 + 1
-    '            If TerminatorIdx < C AndAlso Not ByteArray(TerminatorIdx) = &H0 Then Continue For
-
-    '            ' Check Unicode
-    '            For j = i + 6 To i + 6 + 2 * (NumChars - 1) Step 2
-    '                If j < C AndAlso ByteArray(j) = &H0 Then  ' There may be other invalid hex values
-    '                    Continue For
-    '                Else
-    '                    ' These need to be in reverse order for the unicode translation to work properly
-    '                    ByteList.Add(ByteArray(j))
-    '                    ByteList.Add(ByteArray(j - 1))
-    '                End If
-    '            Next
-
-    '            If NumBlockViews = 0 Then
-    '                NumBlockViews = CInt(ByteArray(TerminatorIdx + 1))
-    '                If Not NumBlockViews <= MaxNumBlockViews Then
-    '                    NumBlockViews = 0
-    '                    Continue For
-    '                End If
-
-    '                ByteLists.Add(ByteList)
-    '            Else
-    '                NumBlockViews -= 1
-    '            End If
-
-    '        Next
-
-    '        'Dim View1ByteList As New List(Of Byte)
-    '        'View1ByteList.AddRange({&H0, &H56, &H0, &H69, &H0, &H65, &H0, &H77, &H0, &H31})
-
-    '        'Dim View1StartIdxList As New List(Of Integer)
-
-    '        'Dim IndicatorNameStart As New List(Of Byte)
-    '        'IndicatorNameStart.AddRange({&H1, &H0})  ' In reverse order
-
-    '        'Dim IndicatorNameEnd As New List(Of Byte)
-    '        'IndicatorNameEnd.AddRange({&H0, &H0})  ' In reverse order, kinda
-
-    '        '' Forward pass to find start idx of each "View1"
-    '        'For i = 0 To ByteArray.Count - View1ByteList.Count - 1
-    '        '    Dim Matched As Boolean = True
-
-    '        '    For j = 0 To View1ByteList.Count - 1
-    '        '        If Not ByteArray(i + j) = View1ByteList(j) Then
-
-    '        '            If j = View1ByteList.Count - 1 Then
-    '        '                ' Found a View that is not View1
-    '        '                MsgBox("Cannot currently process blocks with more than 1 view.  Exiting...", vbOKOnly)
-    '        '                Return Nothing
-    '        '            End If
-    '        '            Matched = False
-    '        '            Exit For
-    '        '        End If
-    '        '    Next
-
-    '        '    If Matched Then View1StartIdxList.Add(i)
-
-    '        'Next
-
-    '        'If View1StartIdxList.Count = 0 Then Return Nothing
-
-
-    '        'For i = View1StartIdxList.Count - 1 To 0 Step -1
-    '        '    Dim idx = View1StartIdxList(i)
-
-    '        '    idx -= 1
-
-    '        '    Do Until ByteArray(idx) = IndicatorNameStart(0) And ByteArray(idx - 1) = IndicatorNameStart(1)
-    '        '        idx -= 1
-
-    '        '        If idx < 0 Then
-    '        '            Return Nothing
-    '        '        End If
-    '        '    Loop
-
-    '        '    idx -= 1
-
-    '        '    Dim ReversedByteList As New List(Of Byte)
-
-    '        '    Do Until ByteArray(idx) = IndicatorNameEnd(0) And ByteArray(idx - 1) = IndicatorNameEnd(1)
-
-    '        '        ReversedByteList.Add(ByteArray(idx))
-    '        '        idx -= 1
-
-    '        '        If idx < 0 Then
-    '        '            Return Nothing
-    '        '        End If
-    '        '    Loop
-
-    '        '    Dim ByteList As New List(Of Byte)
-
-    '        '    For j = ReversedByteList.Count - 1 To 0 Step -1
-    '        '        ByteList.Add(ReversedByteList(j))
-    '        '    Next
-
-    '        '    ByteLists.Add(ByteList)
-
-    '        'Next
-
-    '        Return ByteLists
-
-    '    End Function
-
-    '    Private Sub FormatByteString(ByteArray As Byte())
-    '        ' Utility for investigating format of ByteArray.  Not used in production.
-
-    '        Dim ByteList As New List(Of String)
-    '        Dim CharList As New List(Of String)
-
-    '        For Each B As Byte In ByteArray
-    '            ByteList.Add($"{B:x2}")
-
-    '            If CInt(B) < 32 Then ' Non-printing
-    '                CharList.Add(".")
-    '            ElseIf CInt(B) > 127 Then ' Extended ASCII
-    '                CharList.Add("?")
-    '            ElseIf CInt(B) = 44 Then ' period character
-    '                CharList.Add(";")
-    '            Else
-    '                CharList.Add(System.Text.Encoding.ASCII.GetString({B}))
-    '            End If
-    '        Next
-
-    '    End Sub
-
-    'End Class
-
-    Private Class Variables
-        Public Property Items As List(Of SolidEdgeExplorerDLL.Variable)
-        Public Property ExposedVariablePropIDs As List(Of UInteger)
+    Private Class BlockLibrary
+        Public Property Items As List(Of String)
         Private Property FullName As String
 
         Public Sub New(cf As OpenMcdf.RootStorage, _FullName As String)
-
-            Me.Items = New List(Of SolidEdgeExplorerDLL.Variable)
-            Me.ExposedVariablePropIDs = New List(Of UInteger)
             Me.FullName = _FullName
 
-            Dim stream As OpenMcdf.CfbStream = SSTools.GetStream(cf, "PartsLiteData")
+            Dim ByteArray As Byte()
+            Dim AllStreams As New List(Of OpenMcdf.CfbStream)
+            Dim BlockStream As OpenMcdf.CfbStream = Nothing
+
+            Me.Items = New List(Of String)
+
+            BlockStream = SSTools.GetStream(cf, "JBlocks")
+
+            ByteArray = SSTools.GetData(BlockStream)
+
+            Dim NamedBytes As List(Of List(Of Byte))
+            NamedBytes = GetNamesBytes(ByteArray)
+
+            If NamedBytes IsNot Nothing Then
+                For Each NamedByteList As List(Of Byte) In NamedBytes
+                    Dim s As String = System.Text.Encoding.Unicode.GetString(NamedByteList.ToArray)
+                    Items.Add(s)
+                Next
+            End If
 
         End Sub
 
-        Public Function GetVariable(Name As String) As SolidEdgeExplorerDLL.Variable
-            ''Variable check and retrieval examples
-            'Dim exists As Boolean = tmpPartsLiteData.Variables.Exists(Function(x) x.Name = "Volume")
-            'Dim VolumeVariable = tmpPartsLiteData.Variables.Find(Function(x) x.Name = "Volume")
+        Private Function GetNamesBytes(ByteArray As Byte()) As List(Of List(Of Byte))
+            ' Co-authored-by: Claude <noreply@anthropic.com>
 
-            Dim tmpVariable As SolidEdgeExplorerDLL.Variable = Nothing
+            Dim ByteLists As New List(Of List(Of Byte))
 
-            If Me.Items.Exists(Function(x) x.Name = Name) Then
-                tmpVariable = Me.Items.Find(Function(x) x.Name = Name)
-            End If
+            If ByteArray Is Nothing OrElse ByteArray.Length < 20 Then Return Nothing
 
-            Return tmpVariable
+            ' Locate the block descriptor table. It starts with a uint32 block count
+            ' followed by a valid first block entry.
+            ' Note: bytes 4-7 of the stream hold the total view count, not the block
+            ' count, so we search for any small positive integer that fits.
+            ' First block entry layout: blockID (4) + extraCount (1, usually 0) +
+            '   extraIDs (extraCount * 4) + nameLen (4) + unicode name...
+            ' When extraCount = 0, pad byte = 0 and nameLen is the very next field.
+            Dim TableOffset As Integer = -1
+            For i As Integer = ByteArray.Length \ 2 To ByteArray.Length - 9
+                Dim Candidate As Integer = BitConverter.ToInt32(ByteArray, i)
+                If Candidate < 1 OrElse Candidate > 1000 Then Continue For
+                Dim p As Integer = i + 4
+                If p + 9 >= ByteArray.Length Then Continue For
+                If ByteArray(p + 4) <> 0 Then Continue For          ' extraCount = 0 for first entry
+                Dim NameLen As Integer = BitConverter.ToInt32(ByteArray, p + 5)
+                If NameLen < 1 OrElse NameLen > 100 Then Continue For
+                If p + 9 + NameLen * 2 > ByteArray.Length Then Continue For
+                If ByteArray(p + 10) <> 0 Then Continue For         ' high byte of first unicode char
+                Dim LowByte As Byte = ByteArray(p + 9)
+                If LowByte < 32 OrElse LowByte > 127 Then Continue For
+                TableOffset = i
+                Exit For
+            Next
+
+            If TableOffset < 0 Then Return Nothing
+
+            Dim BlockCount As Integer = BitConverter.ToInt32(ByteArray, TableOffset)
+            Dim Offset As Integer = TableOffset + 4  ' skip block count field
+
+            For i As Integer = 0 To BlockCount - 1
+                If Offset + 9 > ByteArray.Length Then Return ByteLists
+                Offset += 4  ' blockID
+                Dim ExtraCount As Integer = ByteArray(Offset)  ' usually 0; skip extra IDs if present
+                Offset += 1
+                Offset += ExtraCount * 4
+                If Offset + 4 > ByteArray.Length Then Return ByteLists
+                Dim NameLen As Integer = BitConverter.ToInt32(ByteArray, Offset)
+                Offset += 4
+                If Offset + NameLen * 2 > ByteArray.Length Then Return ByteLists
+                Dim NameBytes As New List(Of Byte)
+                For j As Integer = 0 To NameLen * 2 - 1
+                    NameBytes.Add(ByteArray(Offset + j))
+                Next
+                ByteLists.Add(NameBytes)
+                Offset += NameLen * 2
+                If Offset + 4 > ByteArray.Length Then Return ByteLists
+                Dim ViewCount As Integer = BitConverter.ToInt32(ByteArray, Offset)
+                Offset += 4
+                For v As Integer = 0 To ViewCount - 1
+                    If Offset + 8 > ByteArray.Length Then Return ByteLists
+                    Offset += 4  ' viewID
+                    Dim ViewNameLen As Integer = BitConverter.ToInt32(ByteArray, Offset)
+                    Offset += 4
+                    Offset += ViewNameLen * 2
+                Next
+            Next
+
+            Return ByteLists
+
         End Function
 
     End Class
+
 
     Private Class SSTools
 
