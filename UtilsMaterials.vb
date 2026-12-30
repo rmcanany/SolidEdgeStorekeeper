@@ -210,7 +210,7 @@ Public Class UtilsMaterials
                             ' Density is a variable, not a property
 
                             Dim DocVariableDict As New Dictionary(Of String, SolidEdgeFramework.variable)
-                            DocVariableDict = UC.GetDocVariables(SEDoc)
+                            DocVariableDict = UC.GetDocVariables(SEDoc, UseDisplayName:=True)
                             If DocVariableDict.Keys.Contains("PhysicalProperties_Density") Then
                                 ' Density from the material table is in kg/m^3
                                 ' Density in the document needs to be in its own units
@@ -237,21 +237,21 @@ Public Class UtilsMaterials
                             End If
 
                         Case SolidEdgeFramework.MatTablePropIndex.seCoefOfThermalExpansion
-                            UC.SetPropValue(SEDoc, "System", "Coef. of Thermal Exp", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Coef. of Thermal Exp", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.seThermalConductivity
-                            UC.SetPropValue(SEDoc, "System", "Thermal Conductivity", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Thermal Conductivity", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.seSpecificHeat
-                            UC.SetPropValue(SEDoc, "System", "Specific Heat", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Specific Heat", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.seModulusElasticity
-                            UC.SetPropValue(SEDoc, "System", "Modulus of Elasticity", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Modulus of Elasticity", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.sePoissonRatio
-                            UC.SetPropValue(SEDoc, "System", "Poisson's Ratio", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Poisson's Ratio", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.seYieldStress
-                            UC.SetPropValue(SEDoc, "System", "Yield Stress", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Yield Stress", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.seUltimateStress
-                            UC.SetPropValue(SEDoc, "System", "Ultimate Stress", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Ultimate Stress", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                         Case SolidEdgeFramework.MatTablePropIndex.seElongation
-                            UC.SetPropValue(SEDoc, "System", "Elongation", ModelIdx, AutoAdd, CDbl(LibPropValue))
+                            UC.SetPropValue(SEDoc, "System", "Elongation", ModelIdx, AutoAdd, CDbl(LibPropValue), ErrorLogger)
                     End Select
 
                 Next

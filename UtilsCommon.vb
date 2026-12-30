@@ -1,153 +1,442 @@
 ﻿Option Strict On
 
-Imports System.IO
-Imports System.Reflection
-Imports System.Text.RegularExpressions
-Imports ExcelDataReader
+'Imports System.IO
+'Imports System.Reflection
+'Imports System.Text.RegularExpressions
+'Imports ExcelDataReader
 'Imports PanoramicData.NCalcExtensions
 
-Public Class UtilsCommon
+Partial Public Class UtilsCommon
 
     Public tmpList As Collection
 
-    Public Function FilenameIsOK(ByVal fileName As String) As Boolean
+    Private RootReachables As Dictionary(Of String, Boolean) = New Dictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
 
-        Try
-            Dim fi As New IO.FileInfo(fileName)
-        Catch ex As Exception
-            Return False
-        End Try
-        Return True
+
+    Public Enum CheckSEFileConstants
+        OK
+        PathTooLong
+        FileNotFound
+        RootNotReachable
+        IllegalFilename
+        NotSolidEdgeFile
+        RelativePath
+        UnauthorizedAccess
+    End Enum
+
+    Public Function CheckSEFile(
+        ByVal FileName As String,
+        CheckExists As Boolean
+        ) As (Status As CheckSEFileConstants, FileInfo As IO.FileInfo)
+
+        ' Checks the filename first, then the file itself.
+        ' Filename problems include empty string, illegal characters (*|>...), and a few others.
+        ' File problems include file not found, root not reachable, and permission issues.
+
+        ' Doesn't check if the file can be opened in SE.  Corrupt files, etc. pass the test.
+
+        Dim ValidExtensions As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {".par", ".psm", ".asm", ".dft"}
+
+        Dim Extension As String = GetExtension(FileName)
+        Dim Directory As String = GetDirectoryName(FileName)
+        Dim HasBadFolderName As Boolean = False
+
+        If Directory IsNot Nothing Then
+            Dim tmpParts As List(Of String) = Directory.Split({"\"c, "/"c}).ToList
+            For Each tmpPart As String In tmpParts
+                If tmpPart.EndsWith(" ") OrElse tmpPart.EndsWith(".") Then
+                    HasBadFolderName = True
+                    Exit For
+                End If
+            Next
+        End If
+
+        Dim Status As CheckSEFileConstants = CheckSEFileConstants.OK
+        Dim FileInfo As IO.FileInfo = Nothing
+
+        If FileName Is Nothing Then
+            Status = CheckSEFileConstants.IllegalFilename
+        ElseIf FileName.Trim = "" OrElse FileName.EndsWith(" ") OrElse FileName.EndsWith(".") Then
+            Status = CheckSEFileConstants.IllegalFilename
+        ElseIf FileName.Length > 259 Then
+            Status = CheckSEFileConstants.PathTooLong
+        ElseIf Not ValidExtensions.Contains(Extension) Then
+            Status = CheckSEFileConstants.NotSolidEdgeFile
+        ElseIf Not IO.Path.IsPathRooted(FileName) Then
+            Status = CheckSEFileConstants.RelativePath
+        ElseIf Directory.Length > 247 Then
+            Status = CheckSEFileConstants.PathTooLong
+        ElseIf HasBadFolderName Then
+            Status = CheckSEFileConstants.IllegalFilename
+        ElseIf Not IsRootReachable(FileName) Then
+            Status = CheckSEFileConstants.RootNotReachable
+        Else
+            Try
+                FileInfo = New IO.FileInfo(FileName)
+                If CheckExists Then
+                    If Not FileInfo.Exists Then
+                        Status = CheckSEFileConstants.FileNotFound
+                    End If
+                End If
+            Catch ex As Security.SecurityException
+                Status = CheckSEFileConstants.UnauthorizedAccess
+            Catch ex As UnauthorizedAccessException
+                Status = CheckSEFileConstants.UnauthorizedAccess
+            Catch ex As ArgumentException
+                Status = CheckSEFileConstants.IllegalFilename
+            Catch ex As Exception
+                Status = CheckSEFileConstants.IllegalFilename
+            End Try
+        End If
+
+        Return (Status, FileInfo)
+    End Function
+
+    Public Function CreateLVFilesTooltip(
+         Status As CheckSEFileConstants,
+         FileInfo As IO.FileInfo
+         ) As String
+
+        Dim Tooltip As String = ""
+
+        Select Case Status
+            Case CheckSEFileConstants.OK
+                Tooltip = $"Size: {(FileInfo.Length / 1024).ToString("0")} KB{vbCrLf}"
+                Tooltip = $"{Tooltip}Date created: {FileInfo.CreationTime.ToShortDateString()}{vbCrLf}"
+                Tooltip = $"{Tooltip}Date modified: {FileInfo.LastWriteTime.ToShortDateString()}"
+            Case UtilsCommon.CheckSEFileConstants.FileNotFound
+                Tooltip = "File not found"
+            Case UtilsCommon.CheckSEFileConstants.PathTooLong
+                Tooltip = "Path name too long"
+            Case UtilsCommon.CheckSEFileConstants.RootNotReachable
+                Tooltip = "Drive did not respond"
+            Case Else
+                Tooltip = "Could not be processed"
+        End Select
+
+        Return Tooltip
+    End Function
+
+    Public Function IsRootReachable(Path As String) As Boolean
+
+        ' \\server\share\a\b\c.par, -> \\server\share
+        ' D:\Projects\a\b.par, -> D:\
+        ' a.par -> ""
+
+        Dim TargetCount As Integer
+        If Path.StartsWith("\\") Then
+            TargetCount = 4
+        Else
+            TargetCount = 1
+        End If
+
+        Dim EndIdx As Integer
+        Dim SlashCount As Integer = 0
+        For EndIdx = 0 To Path.Length - 1
+            If Path(EndIdx) = "\" Then SlashCount += 1
+            If SlashCount = TargetCount Then Exit For
+        Next
+
+        Dim Root As String = Nothing
+
+        If SlashCount = TargetCount Then
+            If TargetCount = 1 Then EndIdx += 1  ' Keep the trailing \ on local drives
+            Root = Path.Substring(0, EndIdx)
+        Else
+            Root = ""
+        End If
+
+        If Not Me.RootReachables.ContainsKey(Root) Then
+            Me.RootReachables(Root) = IO.Directory.Exists(Root)
+        End If
+
+        Return Me.RootReachables(Root)
 
     End Function
 
+    Public Function IsSEFileReadable(Filename As String) As Boolean
+        ' Checks that a file is a Solid Edge document, without opening it in SE.
+        ' SE files are OLE compound documents.  The OLE root entry holds a CLSID
+        ' identifying the program that owns the file, one per SE file type.
+        ' Any of the SE CLSIDs is accepted, regardless of extension.  A .par renamed to .psm still passes.
+        ' Does not detect damage inside an otherwise valid SE file.
 
-    'Public Sub FindLinked(DMDoc As RevisionManager.Document)
+        ' In order: .par, .psm, .asm, .asm (family of assemblies or alternate positions), .dft
+        Dim SEClsids As New List(Of Guid) From {
+            New Guid("23C52E80-4698-11CE-B307-0800363A1E02"),
+            New Guid("DD8522E0-2375-11D0-AC05-080036FD1802"),
+            New Guid("00C6BF00-483B-11CE-951A-08003601BE52"),
+            New Guid("04D613A0-A322-40B5-A2A4-36CA0DE6F5D9"),
+            New Guid("016B11FB-CDC0-11CE-A035-08003601E53B")
+            }
 
-    '    Dim Filename As String
+        Try
+            Using fs As New IO.FileStream(Filename, IO.FileMode.Open, IO.FileAccess.Read, IO.FileShare.ReadWrite)
 
-    '    Dim LinkedDocs As RevisionManager.LinkedDocuments
-    '    Dim LinkedDoc As RevisionManager.Document
+                ' ## OLE signature, first 8 bytes of the 512-byte header ##
+                Dim Header(511) As Byte          ' VB array size is the upper bound, so (511) means 512 bytes
+                If Not ReadBytes(fs, Header) Then Return False
 
-    '    ' Loop through the items in the assembly
-    '    LinkedDocs = CType(DMDoc.LinkedDocuments, RevisionManager.LinkedDocuments)
+                Dim Signature As Byte() = {&HD0, &HCF, &H11, &HE0, &HA1, &HB1, &H1A, &HE1}
+                For i = 0 To Signature.Length - 1
+                    If Header(i) <> Signature(i) Then Return False
+                Next
 
-    '    If Not IsNothing(LinkedDocs) Then
-    '        For Each LinkedDoc In LinkedDocs
-    '            Filename = LinkedDoc.FullName
-    '            If Not tmpList.Contains(Filename) Then
+                ' ## Locate the root entry ##
+                ' Sector size is 2^(value at &H1E), usually 512.  First directory sector number is at &H30.
+                ' Sector N starts after the header, at (N + 1) * SectorSize.
+                ' The root entry is always the first entry of the first directory sector.
+                ' Its CLSID is the 16 bytes at offset 80 within the entry.
+                Dim SectorShift As Integer = BitConverter.ToUInt16(Header, &H1E)
+                If SectorShift < 7 OrElse SectorShift > 16 Then Return False   ' Spec allows 9 or 12.  Anything wild means a bad header.
+                Dim SectorSize As Long = 1L << SectorShift
+                Dim DirStart As Long = BitConverter.ToInt32(Header, &H30)
+                If DirStart < 0 Then Return False
 
-    '                tmpList.Add(Filename, Filename)
+                Dim ClsidOffset As Long = (DirStart + 1) * SectorSize + 80
+                If ClsidOffset + 16 > fs.Length Then Return False
 
-    '                If IO.Path.GetExtension(Filename).ToLower = ".asm" Then
-    '                    ' there is a problem in traversing back up through the tree that throws an exception, so using a try-catch.
-    '                    Try
-    '                        FindLinked(LinkedDoc)
-    '                    Catch ex As Exception
-    '                        'MsgBox("Problem with traversing back up the tree " & objLinkedDocs(i).fullname)
-    '                    End Try
-    '                End If
-    '            End If
-    '        Next
-    '    End If
+                fs.Position = ClsidOffset
+                Dim ClsidBytes(15) As Byte
+                If Not ReadBytes(fs, ClsidBytes) Then Return False
 
-    'End Sub
+                Return SEClsids.Contains(New Guid(ClsidBytes))
 
-    'Public Function GetDocRange(SEDoc As SolidEdgeFramework.SolidEdgeDocument) As List(Of Double)
-    '    ' Returns range in a list.  The order is X, Y, Z
-    '    Dim Range As New List(Of Double)
-    '    Dim ModelX As Double
-    '    Dim ModelY As Double
-    '    Dim ModelZ As Double
-    '    Dim XMin As Double
-    '    Dim YMin As Double
-    '    Dim ZMin As Double
-    '    Dim XMax As Double
-    '    Dim YMax As Double
-    '    Dim ZMax As Double
+            End Using
+        Catch ex As Exception
+            Return False
+        End Try
 
-    '    Dim Models As SolidEdgePart.Models = Nothing
+    End Function
 
-    '    Dim DocType As String = GetDocType(SEDoc)
+    Private Function ReadBytes(fs As IO.FileStream, Buffer As Byte()) As Boolean
+        ' FileStream.Read can return fewer bytes than asked for.  Keep reading until the buffer is full.
+        ' Returns False if the file ends first.
+        Dim Offset As Integer = 0
+        While Offset < Buffer.Length
+            Dim n As Integer = fs.Read(Buffer, Offset, Buffer.Length - Offset)
+            If n <= 0 Then Return False
+            Offset += n
+        End While
+        Return True
+    End Function
 
-    '    Select Case DocType
-    '        Case "asm"
-    '            Dim tmpAsm As SolidEdgeAssembly.AssemblyDocument = CType(SEDoc, SolidEdgeAssembly.AssemblyDocument)
-    '            tmpAsm.Range(XMin, YMin, ZMin, XMax, YMax, ZMax)
-    '            ModelX = XMax - XMin
-    '            ModelY = YMax - YMin
-    '            ModelZ = ZMax - ZMin
+    Public Function GetDirectoryName(FilePath As String) As String
+        Return GetDirectoryFilenameExtension(FilePath).Directory
+    End Function
 
-    '        Case "par"
-    '            Dim tmpPar As SolidEdgePart.PartDocument = CType(SEDoc, SolidEdgePart.PartDocument)
-    '            Models = tmpPar.Models
+    Public Function GetFileName(FilePath As String) As String
+        Return GetDirectoryFilenameExtension(FilePath).Filename
+    End Function
 
-    '        Case "psm"
-    '            Dim tmpPsm As SolidEdgePart.SheetMetalDocument = CType(SEDoc, SolidEdgePart.SheetMetalDocument)
-    '            Models = tmpPsm.Models
+    Public Function GetExtension(FilePath As String) As String
+        Return GetDirectoryFilenameExtension(FilePath).Extension
+    End Function
 
-    '        Case Else
-    '            MsgBox(String.Format("{0} DocType '{1}' not recognized", "Task_Common", DocType))
-    '    End Select
+    Private Function GetDirectoryFilenameExtension(FilePath As String) As (Directory As String, Filename As String, Extension As String)
+        ' Gets a file path's directory, filename and extension using string methods.  
+        ' Unlike the IO library, this does not throw exceptions on
+        ' missing or illegally-named files.
 
-    '    If (DocType = "par") Or (DocType = "psm") Then
+        Dim Directory As String
+        Dim Filename As String
+        Dim Extension As String
 
-    '        Dim Model As SolidEdgePart.Model
-    '        Dim Body As SolidEdgeGeometry.Body
+        If FilePath Is Nothing Then
+            Return (Nothing, Nothing, Nothing)
+        End If
 
-    '        Dim UF As New UtilsFeatures
-    '        Dim PointsList As New List(Of Double)
-    '        Dim tmpPointsList As New List(Of Double)
-    '        Dim Point As Double
+        Dim SlashIdx As Integer = FilePath.LastIndexOfAny({"\"c, "/"c})
 
-    '        If (Models.Count = 0) Then
-    '            ModelX = 0
-    '            ModelY = 0
-    '            ModelZ = 0
-    '        Else
-    '            For Each Model In Models
-    '                ' Some Models do not have a Body
-    '                Try
-    '                    Body = CType(Model.Body, SolidEdgeGeometry.Body)
-    '                    tmpPointsList = UF.GetBodyRange(Body)
-    '                    If PointsList.Count = 0 Then
-    '                        For Each Point In tmpPointsList
-    '                            PointsList.Add(Point)
-    '                        Next
-    '                    Else
-    '                        For i As Integer = 0 To 2
-    '                            If tmpPointsList(i) < PointsList(i) Then
-    '                                PointsList(i) = tmpPointsList(i)
-    '                            End If
-    '                        Next
-    '                        For i As Integer = 3 To 5
-    '                            If tmpPointsList(i) > PointsList(i) Then
-    '                                PointsList(i) = tmpPointsList(i)
-    '                            End If
-    '                        Next
-    '                    End If
+        If SlashIdx = -1 Then
+            Directory = ""
+            Filename = FilePath
+        ElseIf SlashIdx = 0 Then ' '\x.par'
+            Directory = ""
+            Filename = FilePath.Substring(1)
+        ElseIf SlashIdx = 2 AndAlso FilePath.Substring(1, 1) = ":" Then ' 'C:\x.par'
+            Directory = FilePath.Substring(0, SlashIdx + 1) ' Include trailing '\'
+            Filename = FilePath.Substring(SlashIdx + 1)
+        Else
+            Directory = FilePath.Substring(0, SlashIdx) ' Do not include trailing '\'
+            Filename = FilePath.Substring(SlashIdx + 1)
+        End If
 
-    '                Catch ex As Exception
-    '                    ModelX = 0
-    '                    ModelY = 0
-    '                    ModelZ = 0
-    '                End Try
-    '            Next
+        Dim DotIdx As Integer = Filename.LastIndexOf("."c)
+        If DotIdx = -1 Then
+            Extension = ""
+        Else
+            Extension = Filename.Substring(DotIdx)
+            If Extension = "." Then Extension = ""
+        End If
 
-    '            ModelX = PointsList(3) - PointsList(0) ' XMax - XMin
-    '            ModelY = PointsList(4) - PointsList(1) ' YMax - YMin
-    '            ModelZ = PointsList(5) - PointsList(2) ' ZMax - ZMin
+        Return (Directory, Filename, Extension)
+    End Function
 
-    '        End If
+    Public Sub GetOccurrenceDocs(
+        SEDoc As SolidEdgeAssembly.AssemblyDocument,
+        ByRef DocList As List(Of SolidEdgeFramework.SolidEdgeDocument))
 
-    '    End If
+        ' ###### See UtilsOccurrences for more options
 
-    '    Range.Add(ModelX)
-    '    Range.Add(ModelY)
-    '    Range.Add(ModelZ)
+        For Each Occurrence As SolidEdgeAssembly.Occurrence In SEDoc.Occurrences
+            Dim OccDoc As SolidEdgeFramework.SolidEdgeDocument = CType(Occurrence.OccurrenceDocument, SolidEdgeFramework.SolidEdgeDocument)
 
-    '    Return Range
-    'End Function
+            If Not DocList.Contains(OccDoc) Then DocList.Add(OccDoc)
+
+            Dim Filename = GetFOAFilename(OccDoc.FullName)
+            If IO.File.Exists(Filename) And IO.Path.GetExtension(Filename) = ".asm" Then
+                GetOccurrenceDocs(CType(OccDoc, SolidEdgeAssembly.AssemblyDocument), DocList)
+            End If
+        Next
+    End Sub
+
+    Public Sub FindLinked(DMDoc As RevisionManager.Document)
+
+        Dim Filename As String
+
+        Dim LinkedDocs As RevisionManager.LinkedDocuments
+        Dim LinkedDoc As RevisionManager.Document
+
+        ' Loop through the items in the assembly
+        LinkedDocs = CType(DMDoc.LinkedDocuments, RevisionManager.LinkedDocuments)
+
+        If Not IsNothing(LinkedDocs) Then
+            For Each LinkedDoc In LinkedDocs
+                Filename = LinkedDoc.FullName
+                If Not tmpList.Contains(Filename) Then
+
+                    tmpList.Add(Filename, Filename)
+
+                    If IO.Path.GetExtension(Filename).ToLower = ".asm" Then
+                        ' there is a problem in traversing back up through the tree that throws an exception, so using a try-catch.
+                        Try
+                            FindLinked(LinkedDoc)
+                        Catch ex As Exception
+                            'MsgBox("Problem with traversing back up the tree " & objLinkedDocs(i).fullname)
+                        End Try
+                    End If
+                End If
+            Next
+        End If
+
+    End Sub
+
+    Public Function GetDocRange(SEDoc As SolidEdgeFramework.SolidEdgeDocument) As List(Of Double)
+        ' Returns range in a list.  The order is X, Y, Z
+        Dim Range As New List(Of Double)
+        Dim ModelX As Double
+        Dim ModelY As Double
+        Dim ModelZ As Double
+        Dim XMin As Double
+        Dim YMin As Double
+        Dim ZMin As Double
+        Dim XMax As Double
+        Dim YMax As Double
+        Dim ZMax As Double
+
+        Dim Models As SolidEdgePart.Models = Nothing
+
+        Dim DocType As String = GetDocType(SEDoc)
+
+        Select Case DocType
+            Case "asm"
+                Dim tmpAsm As SolidEdgeAssembly.AssemblyDocument = CType(SEDoc, SolidEdgeAssembly.AssemblyDocument)
+                tmpAsm.Range(XMin, YMin, ZMin, XMax, YMax, ZMax)
+                ModelX = XMax - XMin
+                ModelY = YMax - YMin
+                ModelZ = ZMax - ZMin
+
+            Case "par"
+                Dim tmpPar As SolidEdgePart.PartDocument = CType(SEDoc, SolidEdgePart.PartDocument)
+                Models = tmpPar.Models
+
+            Case "psm"
+                Dim tmpPsm As SolidEdgePart.SheetMetalDocument = CType(SEDoc, SolidEdgePart.SheetMetalDocument)
+                Models = tmpPsm.Models
+
+            Case Else
+                MsgBox($"UtilsCommon DocType '{DocType}' not recognized")
+        End Select
+
+        If (DocType = "par") Or (DocType = "psm") Then
+
+            Dim Model As SolidEdgePart.Model
+            Dim Body As SolidEdgeGeometry.Body
+
+            'Dim UF As New UtilsFeatures
+            Dim PointsList As New List(Of Double)
+            Dim tmpPointsList As New List(Of Double)
+            Dim Point As Double
+
+            If (Models.Count = 0) Then
+                ModelX = 0
+                ModelY = 0
+                ModelZ = 0
+            Else
+                For Each Model In Models
+                    ' Some Models do not have a Body
+                    Try
+                        Body = CType(Model.Body, SolidEdgeGeometry.Body)
+                        tmpPointsList = GetBodyRange(Body)
+                        If PointsList.Count = 0 Then
+                            For Each Point In tmpPointsList
+                                PointsList.Add(Point)
+                            Next
+                        Else
+                            For i As Integer = 0 To 2
+                                If tmpPointsList(i) < PointsList(i) Then
+                                    PointsList(i) = tmpPointsList(i)
+                                End If
+                            Next
+                            For i As Integer = 3 To 5
+                                If tmpPointsList(i) > PointsList(i) Then
+                                    PointsList(i) = tmpPointsList(i)
+                                End If
+                            Next
+                        End If
+
+                    Catch ex As Exception
+                        ModelX = 0
+                        ModelY = 0
+                        ModelZ = 0
+                    End Try
+                Next
+
+                ModelX = PointsList(3) - PointsList(0) ' XMax - XMin
+                ModelY = PointsList(4) - PointsList(1) ' YMax - YMin
+                ModelZ = PointsList(5) - PointsList(2) ' ZMax - ZMin
+
+            End If
+
+        End If
+
+        Range.Add(ModelX)
+        Range.Add(ModelY)
+        Range.Add(ModelZ)
+
+        Return Range
+    End Function
+
+    Public Function GetBodyRange(Body As SolidEdgeGeometry.Body) As List(Of Double)
+        Dim minmax As New List(Of Double)
+        Dim MinRangePoint = Array.CreateInstance(GetType(Double), 3)
+        Dim MaxRangePoint = Array.CreateInstance(GetType(Double), 3)
+        Dim Point As Double
+
+        Body.GetRange(MinRangePoint, MaxRangePoint)
+
+        For Each Point In MinRangePoint
+            minmax.Add(Point)
+        Next
+        For Each Point In MaxRangePoint
+            minmax.Add(Point)
+        Next
+
+        Return minmax
+
+    End Function
+
 
     Public Function GetDocType(SEDoc As SolidEdgeFramework.SolidEdgeDocument) As String
         ' See SolidEdgeFramework.DocumentTypeConstants
@@ -183,7 +472,7 @@ Public Class UtilsCommon
                     DocType = "dft"
 
                 Case Else
-                    MsgBox(String.Format("{0} DocType '{1}' not recognized", "Task_Common", SEDoc.Type.ToString))
+                    MsgBox($"UtilsCommon DocType '{DocType}' not recognized")
             End Select
         End If
 
@@ -205,18 +494,18 @@ Public Class UtilsCommon
             If MaxErrorsToShow <= 0 Then MaxErrorsToShow = 1
 
             For i As Integer = 0 To ErrorList.Count - 1
-                s = String.Format("{0}{1}{2}{3}", s, Indent, ErrorList(i), vbCrLf)
+                s = $"{s}{Indent}{ErrorList(i)}{vbCrLf}"
                 If i = MaxErrorsToShow - 1 Then Exit For
             Next
 
             If ErrorList.Count > MaxErrorsToShow Then
-                ErrorMessage = String.Format("{0}{1}", Title, vbCrLf)
-                ErrorMessage = String.Format("{0}{1}(Showing {2} of {3}){4}", ErrorMessage, Indent, MaxErrorsToShow, ErrorList.Count, vbCrLf)
+                ErrorMessage = $"{Title}{vbCrLf}"
+                ErrorMessage = $"{ErrorMessage}{Indent}(Showing {MaxErrorsToShow} of {ErrorList.Count}){vbCrLf}"
             Else
-                ErrorMessage = String.Format("{0}{1}", Title, vbCrLf)
+                ErrorMessage = $"{Title}{vbCrLf}"
             End If
 
-            ErrorMessage = String.Format("{0}{1}", ErrorMessage, s)
+            ErrorMessage = $"{ErrorMessage}{s}"
         End If
 
         Return ErrorMessage
@@ -259,8 +548,11 @@ Public Class UtilsCommon
         Return DocDimensionDict
     End Function
 
-    Public Function GetDocVariables(SEDoc As SolidEdgeFramework.SolidEdgeDocument
+    Public Function GetDocVariables(
+        SEDoc As SolidEdgeFramework.SolidEdgeDocument,
+        UseDisplayName As Boolean
         ) As Dictionary(Of String, SolidEdgeFramework.variable)
+
         Dim DocVariableDict As New Dictionary(Of String, SolidEdgeFramework.variable)
 
         Dim Variables As SolidEdgeFramework.Variables = Nothing
@@ -283,7 +575,11 @@ Public Class UtilsCommon
 
                 If VariableTypeName.ToLower() = "variable" Then
                     Variable = CType(VariableListItem, SolidEdgeFramework.variable)
-                    DocVariableDict(Variable.DisplayName) = Variable
+                    If UseDisplayName Then
+                        DocVariableDict(Variable.DisplayName) = Variable
+                    Else
+                        DocVariableDict(Variable.Name) = Variable
+                    End If
                 End If
             Next
 
@@ -301,18 +597,21 @@ Public Class UtilsCommon
         Dim V As SolidEdgeFramework.variable = Nothing
 
         Dim DocVariableDict As New Dictionary(Of String, SolidEdgeFramework.variable)
-        DocVariableDict = GetDocVariables(SEDoc)
+        DocVariableDict = GetDocVariables(SEDoc, UseDisplayName:=True)
 
         If DocVariableDict.Keys.Contains(Name) Then V = DocVariableDict(Name)
 
         Return V
     End Function
 
+
+
     Public Function IsVariablePresent(SEDoc As SolidEdgeFramework.SolidEdgeDocument, VariableName As String) As Boolean
         Dim VariableFound As Boolean = False
         Dim DocVariableDict As New Dictionary(Of String, SolidEdgeFramework.variable)
 
-        DocVariableDict = GetDocVariables(SEDoc)
+        Dim UseDisplayName As Boolean = False
+        DocVariableDict = GetDocVariables(SEDoc, UseDisplayName)
         VariableFound = False
 
         For Each Key As String In DocVariableDict.Keys
@@ -358,9 +657,6 @@ Public Class UtilsCommon
     End Function
 
 
-    '###### MISC ######
-
-
     Public Function FixLocaleDecimal(Instring As String) As String
         Dim OutString As String = ""
 
@@ -374,69 +670,72 @@ Public Class UtilsCommon
 
         Return OutString
     End Function
-    'Public Function GetSheets(
-    '    Doc As SolidEdgeDraft.DraftDocument,
-    '    SectionType As String
-    '    ) As List(Of SolidEdgeDraft.Sheet)
 
-    '    Dim SheetList As New List(Of SolidEdgeDraft.Sheet)
-    '    Dim Sheet As SolidEdgeDraft.Sheet
-    '    Dim Section As SolidEdgeDraft.Section = Nothing
-    '    Dim SectionSheets As SolidEdgeDraft.SectionSheets
-    '    Dim SheetGroups As SolidEdgeDraft.SheetGroups
-    '    Dim SheetGroup As SolidEdgeDraft.SheetGroup
 
-    '    Dim count As Integer
 
-    '    If SectionType = "Working" Then
-    '        Section = Doc.Sections.WorkingSection
-    '    ElseIf SectionType = "Background" Then
-    '        Section = Doc.Sections.BackgroundSection
-    '    ElseIf SectionType = "2DModel" Then
-    '        Section = Doc.Sections.WorkingSection  ' Ignored below
-    '    ElseIf SectionType = "UserGenerated" Then
-    '        Section = Doc.Sections.WorkingSection
-    '        SheetGroups = CType(Doc.SheetGroups, SolidEdgeDraft.SheetGroups)
-    '    ElseIf SectionType = "AutoGenerated" Then
-    '        Section = Doc.Sections.WorkingSection
-    '        SheetGroups = CType(Doc.SheetGroups, SolidEdgeDraft.SheetGroups)
-    '    Else
-    '        MsgBox(String.Format("SectionType '{0}' not recognized.  Quitting...", SectionType))
-    '    End If
+    Public Function GetSheets(
+        Doc As SolidEdgeDraft.DraftDocument,
+        SectionType As String
+        ) As List(Of SolidEdgeDraft.Sheet)
 
-    '    SectionSheets = Section.Sheets
+        Dim SheetList As New List(Of SolidEdgeDraft.Sheet)
+        Dim Sheet As SolidEdgeDraft.Sheet
+        Dim Section As SolidEdgeDraft.Section = Nothing
+        Dim SectionSheets As SolidEdgeDraft.SectionSheets
+        Dim SheetGroups As SolidEdgeDraft.SheetGroups
+        Dim SheetGroup As SolidEdgeDraft.SheetGroup
 
-    '    If (SectionType = "Working") Or (SectionType = "Background") Then
-    '        For Each Sheet In SectionSheets.OfType(Of SolidEdgeDraft.Sheet)()
-    '            SheetList.Add(Sheet)
-    '        Next
+        Dim count As Integer
 
-    '    ElseIf (SectionType = "2DModel") Then
-    '        SheetList.Add(Doc.Sections.Get2DModelSheet)
+        If SectionType = "Working" Then
+            Section = Doc.Sections.WorkingSection
+        ElseIf SectionType = "Background" Then
+            Section = Doc.Sections.BackgroundSection
+        ElseIf SectionType = "2DModel" Then
+            Section = Doc.Sections.WorkingSection  ' Ignored below
+        ElseIf SectionType = "UserGenerated" Then
+            Section = Doc.Sections.WorkingSection
+            SheetGroups = CType(Doc.SheetGroups, SolidEdgeDraft.SheetGroups)
+        ElseIf SectionType = "AutoGenerated" Then
+            Section = Doc.Sections.WorkingSection
+            SheetGroups = CType(Doc.SheetGroups, SolidEdgeDraft.SheetGroups)
+        Else
+            MsgBox($"SectionType '{SectionType}' not recognized.  Quitting...")
+        End If
 
-    '    Else  ' So, 'UserGenerated' or 'AutoGenerated'
-    '        SheetGroups = CType(Doc.SheetGroups, SolidEdgeDraft.SheetGroups)
+        SectionSheets = Section.Sheets
 
-    '        ' 'count' is an index on SheetGroups.  The first SheetGroup is user generated.
-    '        ' The others appear to be automatically generated for PartsLists
-    '        count = 0
+        If (SectionType = "Working") Or (SectionType = "Background") Then
+            For Each Sheet In SectionSheets.OfType(Of SolidEdgeDraft.Sheet)()
+                SheetList.Add(Sheet)
+            Next
 
-    '        For Each SheetGroup In SheetGroups
-    '            For Each Sheet In SheetGroup.Sheets.OfType(Of SolidEdgeDraft.Sheet)()
-    '                If (SectionType = "UserGenerated") And (count = 0) Then
-    '                    SheetList.Add(Sheet)
-    '                End If
-    '                If (SectionType = "AutoGenerated") And (count > 0) Then
-    '                    SheetList.Add(Sheet)
-    '                End If
-    '            Next
-    '            count += 1
-    '        Next
-    '    End If
+        ElseIf (SectionType = "2DModel") Then
+            SheetList.Add(Doc.Sections.Get2DModelSheet)
 
-    '    Return SheetList
+        Else  ' So, 'UserGenerated' or 'AutoGenerated'
+            SheetGroups = CType(Doc.SheetGroups, SolidEdgeDraft.SheetGroups)
 
-    'End Function
+            ' 'count' is an index on SheetGroups.  The first SheetGroup is user generated.
+            ' The others appear to be automatically generated for PartsLists
+            count = 0
+
+            For Each SheetGroup In SheetGroups
+                For Each Sheet In SheetGroup.Sheets.OfType(Of SolidEdgeDraft.Sheet)()
+                    If (SectionType = "UserGenerated") And (count = 0) Then
+                        SheetList.Add(Sheet)
+                    End If
+                    If (SectionType = "AutoGenerated") And (count > 0) Then
+                        SheetList.Add(Sheet)
+                    End If
+                Next
+                count += 1
+            Next
+        End If
+
+        Return SheetList
+
+    End Function
 
     Public Function GlobToRegex(GlobString As String) As String
 
@@ -471,7 +770,7 @@ Public Class UtilsCommon
             End If
         Next
 
-        r = Regex.Escape(outstring)
+        r = Text.RegularExpressions.Regex.Escape(outstring)
 
         r = r.Replace("\*", ".*")
         r = r.Replace("\?", ".")
@@ -496,26 +795,28 @@ Public Class UtilsCommon
 
     End Function
 
-    Public Function ReadExcel(FileName As String) As String()
+    Public Function ReadExcel(FileName As String) As List(Of String)
 
-        Dim tmpList As String() = Nothing
-        Dim i As Integer = 0
+        Dim tmpList As New List(Of String)
 
-        Using stream = System.IO.File.Open(FileName, FileMode.Open, FileAccess.Read)
+        Using stream = System.IO.File.Open(FileName, IO.FileMode.Open, IO.FileAccess.Read, IO.FileShare.ReadWrite)
             ' Auto-detect format, supports:
             '  - Binary Excel files (2.0-2003 format; *.xls)
             '  - OpenXml Excel files (2007 format; *.xlsx, *.xlsb)
-            Using reader = ExcelReaderFactory.CreateReader(stream)
+            Using reader = ExcelDataReader.ExcelReaderFactory.CreateReader(stream)
                 ' Choose one of either 1 or 2:
 
                 ' 1. Use the reader methods
-                Do
-                    While reader.Read()
-                        i += 1
-                        ReDim Preserve tmpList(i)
-                        tmpList(i) = CStr(reader.GetValue(0))
-                    End While
-                Loop While reader.NextResult()
+
+                'Do
+                '    While reader.Read()
+                '        tmpList.Add(CStr(reader.GetValue(0)))
+                '    End While
+                'Loop While reader.NextResult()
+
+                While reader.Read()
+                    tmpList.Add(If(CStr(reader.GetValue(0)), "").Trim) ' Empty cells converted from Nothing to ""
+                End While
 
                 '' 2. Use the AsDataSet extension method
                 'Dim result = reader.AsDataSet()
@@ -528,86 +829,85 @@ Public Class UtilsCommon
 
     End Function
 
-    'Public Sub SaveAsPNG(
-    '    View As SolidEdgeFramework.View,
-    '    NewFilename As String,
-    '    ErrorLogger As Logger
-    '    )
 
-    '    Dim TempFilename As String = NewFilename.Replace(".png", "-Housekeeper.tif")
+    Public Sub SaveAsPNG(
+        View As SolidEdgeFramework.View,
+        NewFilename As String,
+        ErrorLogger As Logger
+        )
 
-    '    Try
+        Dim TempFilename As String = NewFilename.Replace(".png", "-Housekeeper.tif")
 
-    '        View.SaveAsImage(TempFilename)
+        Try
 
-    '        Try
+            View.SaveAsImage(TempFilename)
 
-    '            Using fs As New IO.FileStream(TempFilename, IO.FileMode.Open, IO.FileAccess.Read)
-    '                System.Drawing.Image.FromStream(fs).Save(NewFilename, Imaging.ImageFormat.Png)
-    '            End Using
+            Try
 
-    '            IO.File.Delete(TempFilename)
+                Using fs As New IO.FileStream(TempFilename, IO.FileMode.Open, IO.FileAccess.Read)
+                    System.Drawing.Image.FromStream(fs).Save(NewFilename, Imaging.ImageFormat.Png)
+                End Using
 
-    '        Catch ex As Exception
-    '            ErrorLogger.AddMessage(String.Format("Unable to save '{0}'.  ", NewFilename))
-    '        End Try
+                IO.File.Delete(TempFilename)
 
-    '    Catch ex As Exception
-    '        ErrorLogger.AddMessage(String.Format("Unable to save '{0}'.  ", TempFilename))
-    '    End Try
+            Catch ex As Exception
+                ErrorLogger.AddMessage($"Unable to save '{NewFilename}'.  Exception: {ex.Message}")
+            End Try
 
-    'End Sub
+        Catch ex As Exception
+            ErrorLogger.AddMessage($"Unable to save '{TempFilename}'.  Exception: {ex.Message}")
+        End Try
+
+    End Sub
 
     Public Function GetFOAFilename(SEDocFullName As String) As String
-        Dim Filename As String
-
-        If SEDocFullName.Contains("!") Then
-            Filename = SEDocFullName.Split("!"c)(0)
-        Else
-            Filename = SEDocFullName
-        End If
-
-        Return Filename
+        Return GetFOASplit(SEDocFullName).Filename
     End Function
 
     Public Function GetFOAMembername(SEDocFullName As String) As String
-        Dim MemberName As String
-
-        If SEDocFullName.Contains("!") Then
-            MemberName = SEDocFullName.Split("!"c)(1)
-        Else
-            MemberName = ""
-        End If
-
-        Return MemberName
+        Return GetFOASplit(SEDocFullName).Membername
     End Function
 
-    'Public Function CompareListOfColumns(A As List(Of PropertyColumn), B As List(Of PropertyColumn)) As Boolean
-    '    Dim IsEqual As Boolean = True
+    Private Function GetFOASplit(SEDocFullName As String) As (Filename As String, Membername As String)
+        ' C:\Proj\AA.asm
+        ' C:\Proj\AA.asm!M1
+        ' C:\Proj\!AA.asm
+        ' C:\Proj\!AA.asm!M1
+        ' AA.asm
+        ' AA.asm!M1
+        ' !!AA.asm
+        ' C:\Proj\My.asm!AA.asm
 
-    '    If A Is Nothing Or B Is Nothing Then
-    '        IsEqual = False
-    '    End If
+        ' Member names cannot contain "!" or ".", among a few others.
 
-    '    If IsEqual Then
-    '        If Not A.Count = B.Count Then
-    '            IsEqual = False
-    '        End If
-    '    End If
+        Dim SlashIdx As Integer = SEDocFullName.LastIndexOf("\"c)   ' -1 if no folder
+        Dim BangIdx As Integer = SEDocFullName.LastIndexOf("!"c)    ' -1 if no "!"
 
-    '    If IsEqual Then
-    '        Dim AJSON As String
-    '        Dim BJSON As String
-    '        For i As Integer = 0 To A.Count - 1
-    '            AJSON = A(i).ToJSON
-    '            BJSON = B(i).ToJSON
-    '            IsEqual = AJSON = BJSON
-    '            If Not IsEqual Then Exit For
-    '        Next
-    '    End If
+        Dim Filename As String
+        Dim Membername As String
 
-    '    Return IsEqual
-    'End Function
+        If BangIdx > SlashIdx Then                                  ' C:\Proj\AA.asm!M1, C:\Proj\!AA.asm, AA.asm!M1, !!AA.asm
+            Dim BeforeText = SEDocFullName.Substring(0, BangIdx)
+            Dim AfterText = SEDocFullName.Substring(BangIdx + 1)
+            Dim IsMember = BeforeText.EndsWith(".asm", StringComparison.OrdinalIgnoreCase) And Not AfterText.Contains(".")
+            If Not IsMember Then
+                Filename = SEDocFullName
+                Membername = ""
+            Else
+                Filename = BeforeText
+                Membername = AfterText
+            End If
+        Else                                                          ' C:\Proj\AA.asm, C:\!Proj\AA.asm, AA.asm
+            Filename = SEDocFullName
+            Membername = ""
+        End If
+
+        Return (Filename, Membername)
+
+    End Function
+
+
+
 
     Public Function CompareListOfJSON(A As List(Of String), B As List(Of String)) As Boolean
         Dim IsEqual As Boolean = True
@@ -630,40 +930,6 @@ Public Class UtilsCommon
         End If
 
         Return IsEqual
-    End Function
-
-    Public Function GetFaceStyle(
-        SEDoc As SolidEdgeFramework.SolidEdgeDocument,
-        Name As String) As SolidEdgeFramework.FaceStyle
-
-        ' Returns Nothing if the named face style is not found.
-
-        Dim FaceStyle As SolidEdgeFramework.FaceStyle = Nothing
-
-        Dim FaceStyles As SolidEdgeFramework.FaceStyles = Nothing
-
-        Select Case GetDocType(SEDoc)
-            Case "asm"
-                Dim tmpSEDoc As SolidEdgeAssembly.AssemblyDocument = CType(SEDoc, SolidEdgeAssembly.AssemblyDocument)
-                FaceStyles = CType(tmpSEDoc.FaceStyles, SolidEdgeFramework.FaceStyles)
-            Case "par"
-                Dim tmpSEDoc As SolidEdgePart.PartDocument = CType(SEDoc, SolidEdgePart.PartDocument)
-                FaceStyles = CType(tmpSEDoc.FaceStyles, SolidEdgeFramework.FaceStyles)
-            Case "par"
-                Dim tmpSEDoc As SolidEdgePart.SheetMetalDocument = CType(SEDoc, SolidEdgePart.SheetMetalDocument)
-                FaceStyles = CType(tmpSEDoc.FaceStyles, SolidEdgeFramework.FaceStyles)
-        End Select
-
-        If FaceStyles IsNot Nothing Then
-            For Each tmpFaceStyle As SolidEdgeFramework.FaceStyle In FaceStyles
-                If tmpFaceStyle.StyleName.ToLower = Name.ToLower Then
-                    FaceStyle = tmpFaceStyle
-                    Exit For
-                End If
-            Next
-        End If
-
-        Return FaceStyle
     End Function
 
     Public Function RemoveNestedFolders(InFolders As List(Of String)) As List(Of String)
@@ -727,6 +993,8 @@ Public Class UtilsCommon
     End Function
 
 
+
+
     '###### PROPERTY FUNCTIONS ######
 
     Public Function GetPropValue(
@@ -761,7 +1029,8 @@ Public Class UtilsCommon
         PropertyName As String,
         ModelLinkIdx As Integer,
         AddProp As Boolean,
-        PropValue As Object
+        PropValue As Object,
+        ErrorLogger As Logger
         ) As Boolean
 
         Dim Success As Boolean = True
@@ -775,20 +1044,136 @@ Public Class UtilsCommon
 
         Prop = GetProp(SEDoc, PropertySetName, PropertyName, ModelLinkIdx, AddProp)
 
-        If Prop IsNot Nothing AndAlso Not Prop.Value.ToString = PropValue.ToString Then
+        If Prop Is Nothing Then
+            'Dim s As String = $"Property '{PropertyName}' not found"
+            'If Not ErrorLogger.ContainsMessage(s) Then ErrorLogger.AddMessage(s)
+            ErrorLogger.AddMessageOnce($"Property '{PropertyName}' not found")
+            Return False
+        End If
+
+        Dim SETypeName As String = ""
+
+        Try
+            Dim TypeName = Microsoft.VisualBasic.Information.TypeName(Prop.Value) ' Integer, String, Double, Date, Boolean
+
+            Select Case TypeName.ToLower
+                Case "string"
+                    SETypeName = "Text"
+                    Dim tmpPropValue As String = CStr(PropValue)
+                    If Not tmpPropValue.Trim = "" Then
+                        Prop.Value = tmpPropValue.Trim
+                    Else
+                        Prop.Value = " "  ' Cannot set Prop.Value = "" with API.  Works in UI.
+                    End If
+
+                Case "integer"
+                    SETypeName = "Number"
+
+                    Success = False
+                    Dim s As String = $"Property '{PropertyName}': Currently unable to process variable type '{SETypeName}'"
+                    If Not ErrorLogger.ContainsMessage(s) Then ErrorLogger.AddMessage(s)
+
+                    ' See the note under "double" below.  Integers have the same problem.
+
+                                ' First try int, then double
+                                'Try
+                                '    Dim i As Integer = CInt(PropValue)
+                                '    Prop.Value = i  <- This doesn't work, but doesn't throw an exception
+                                '    If Not CInt(Prop.Value) = i Then  <- This breaks something.  Bombs out later getting SEDoc.Fullname.
+                                '        Dim k = 0
+                                '    End If
+                                '    Dim j = 0
+                                'Catch ex2 As Exception
+                                '    Dim d As Double = CDbl(PropValue)
+                                '    Prop.Value = d
+                                '    Dim j = 0
+                                'End Try
+
+                Case "double"
+                    SETypeName = "Number"
+
+                    Success = False
+                    Dim s As String = $"Property '{PropertyName}': Currently unable to process variable type '{SETypeName}'"
+                    If Not ErrorLogger.ContainsMessage(s) Then ErrorLogger.AddMessage(s)
+
+                    ' Do not set numeric properties on an open document.  It corrupts memory in Solid Edge
+                    ' and crashes it, sometimes later on.  No exception is thrown by the assignment itself.
+                    ' Tested with Double on SE 2025 (225.0.0.114), 2026-12-30.  Reported to Siemens.
+                    ' Works on closed files with SolidEdge.FileProperties or structured storage.
+
+                                'Dim d As Double = CDbl(PropValue)
+                                'Prop.Value = d
+
+                Case "date"
+                    SETypeName = "Date"
+                    Prop.Value = CType(PropValue, DateTime)
+
+                Case "boolean"
+                    SETypeName = "Yes or No"
+                    Prop.Value = CBool(PropValue)
+            End Select
+
+        Catch ex As Exception
+            Success = False
+            Dim s As String = $"Unable to set '{PropertyName}' (variable type '{SETypeName}') to '{PropValue}'.  Exception: {ex.Message}"
+            If Not ErrorLogger.ContainsMessage(s) Then ErrorLogger.AddMessage(s)
+        End Try
+
+
+
+
+
+
+
+
+
+        'If Prop IsNot Nothing AndAlso Not Prop.Value.ToString = PropValue.ToString Then
+        '    Try
+        '        Prop.Value = PropValue
+        '    Catch ex As Exception
+        '        Success = False
+        '    End Try
+        'Else
+        '    Success = False
+        'End If
+
+        If Success Then PropertySets.Save()
+
+        Return Success
+    End Function
+
+    Public Function DeleteProp(
+        SEDoc As SolidEdgeFramework.SolidEdgeDocument,
+        PropertySetName As String,
+        PropertyName As String
+        ) As Boolean
+
+        Dim Success As Boolean = True
+
+        Dim PropertySets As SolidEdgeFramework.PropertySets
+        Dim Prop As SolidEdgeFramework.Property
+
+        PropertySets = CType(SEDoc.Properties, SolidEdgeFramework.PropertySets)
+
+        Dim UC As New UtilsCommon
+
+        Prop = GetProp(SEDoc, PropertySetName, PropertyName, 0, AddProp:=False)
+
+        If Prop IsNot Nothing Then
             Try
-                Prop.Value = PropValue
+                Prop.Delete()
             Catch ex As Exception
                 Success = False
             End Try
         Else
-            Success = False
+            ' Not an error to not delete a non-existent property
         End If
 
         If Success Then PropertySets.Save()
 
         Return Success
     End Function
+
 
     Public Function GetProp(
         SEDoc As SolidEdgeFramework.SolidEdgeDocument,
@@ -868,12 +1253,10 @@ Public Class UtilsCommon
 
                     ' Some properties do not have names.
                     Try
-                        If Not IsNothing(Prop.Name) Then
-                            If Prop.Name.ToLower = PropertyName.ToLower Then
-                                FoundProp = Prop
-                                PropertyFound = True
-                                Exit For
-                            End If
+                        If Prop.Name.ToLower = PropertyName.ToLower Then
+                            FoundProp = Prop
+                            PropertyFound = True
+                            Exit For
                         End If
                     Catch ex As Exception
                     End Try
@@ -930,6 +1313,10 @@ Public Class UtilsCommon
         '     "System.File Name"                 ' C:\project\part.par -> part.par
         '     "System.File Name (no extension)"  ' C:\project\part.par -> part
 
+        ' We could eventually add other Housekeeper special properties if the need arises.
+        '     Current date/time
+        '     ???
+
         PropName = PropName.ToLower
 
         Dim Proceed As Boolean = True
@@ -969,126 +1356,32 @@ Public Class UtilsCommon
         Return SpecialProperty
     End Function
 
-    Public Function SubstitutePropertyFormula(
-        ByVal SEDoc As SolidEdgeFramework.SolidEdgeDocument,
-        ByVal FullName As String,
-        ByVal Instring As String,
-        ValidFilenameRequired As Boolean,
-        Optional Expression As Boolean = False
-        ) As String
 
-        ' Replaces property formulas in a string
 
-        ' Examples
-        ' "%{Custom.Engineer|R1}"                                      --> "Fred" (From index reference 1)
-        ' "%{System.Titulo}"                                           --> "Ciao Pizza!"
-        ' "%{Server.Query|R3}"                                         --> "Some response from server" (From server query 3)
-        ' "Material: %{System.Material}, Engineer: %{Custom.Engineer}" --> "Material: STEEL, Engineer: FRED"
 
-        Dim Outstring As String = ""
+    Public Function ContainsPropertyFormula(Instring As String) As Boolean
+        Dim HasOne As Boolean = False
 
-        Dim Proceed As Boolean = True
-
-        Dim PropertySet As String = ""
-        Dim PropertyName As String = ""
-        Dim ModelIdx As Integer
-
-        Dim FoundProp As SolidEdgeFramework.Property
-
-        Dim DocValues As New List(Of String)
-
-        Dim i As Integer
-
-        Dim Formulas As New List(Of String)
-        Dim Formula As String
-
-        Dim Matches As MatchCollection
-        Dim MatchString As Match
+        Dim Matches As Text.RegularExpressions.MatchCollection
+        Dim MatchString As Text.RegularExpressions.Match
         Dim Pattern As String
+        Dim tf As Boolean
 
-        Dim UFC As New UtilsFilenameCharmap
-
-
-        FullName = GetFOAFilename(FullName)
-
-        Pattern = "%{[^}]*}"  ' Any number of substrings that start with "%{" and end with the first encountered "}".
-        Matches = Regex.Matches(Instring, Pattern)
-        If Matches.Count = 0 Then
-            Outstring = Instring
-            Proceed = False
-        Else
+        Pattern = "%{[^}]*}"
+        Matches = Text.RegularExpressions.Regex.Matches(Instring, Pattern)
+        If Matches.Count > 0 Then
             For Each MatchString In Matches
-                Formulas.Add(MatchString.Value)
-            Next
-        End If
-
-        If Proceed Then
-            For Each Formula In Formulas
-
-                PropertySet = PropSetFromFormula(Formula)
-                PropertyName = PropNameFromFormula(Formula)
-                ModelIdx = ModelIdxFromFormula(Formula)
-
-                If Not ((PropertySet = "System") Or (PropertySet = "Custom") Or (PropertySet = "Server")) Then
-                    Proceed = False
-                End If
-
-                'Check for special properties %{System.File Name}, %{System.File Name (full path)}, %{System.File Name (no extension)}
-
-                Dim tmpValue As String = Nothing
-
-                If PropertyName.ToLower = "File Name".ToLower Then
-                    tmpValue = System.IO.Path.GetFileName(FullName)                  ' C:\project\part.par -> part.par
-                ElseIf PropertyName.ToLower = "File Name (full path)".ToLower Then
-                    tmpValue = FullName                                              ' C:\project\part.par -> C:\project\part.par
-                ElseIf PropertyName.ToLower = "File Name (no extension)".ToLower Then
-                    tmpValue = System.IO.Path.GetFileNameWithoutExtension(FullName)  ' C:\project\part.par -> part
-
-                    'ElseIf PropertyName = "Query" And PropertySet = "Server" Then
-                    '    tmpValue = Form_Main.ExecuteQuery(FullName, Form_Main.ServerQuery, ModelIdx).Replace(vbCrLf, " ")
-
-                Else
-                    FoundProp = GetProp(SEDoc, PropertySet, PropertyName, ModelIdx, False)
-                    If FoundProp IsNot Nothing Then tmpValue = FoundProp.Value.ToString
-                End If
-
-                If tmpValue IsNot Nothing Then
-                    If ValidFilenameRequired Then
-                        tmpValue = UFC.SubstituteIllegalCharacters(tmpValue)
-                    End If
-
-                    DocValues.Add(tmpValue)
-                Else
-                    Proceed = False
-                    Outstring = Nothing
+                tf = MatchString.Value.Contains("%{System.")
+                tf = tf Or MatchString.Value.Contains("%{Custom.")
+                tf = tf Or MatchString.Value.Contains("%{Server.")
+                If tf Then
+                    HasOne = True
                     Exit For
                 End If
-
             Next
         End If
 
-        If Proceed Then
-            Outstring = Instring
-
-            For i = 0 To DocValues.Count - 1
-                Outstring = Outstring.Replace(Formulas(i), DocValues(i))
-            Next
-
-        End If
-
-        'If Proceed Then
-        '    If Expression Then
-        '        Dim nCalcExpression As New ExtendedExpression(Outstring)
-        '        Try
-        '            Dim A = nCalcExpression.Evaluate()
-        '            Outstring = A.ToString
-        '        Catch ex As Exception
-        '            Outstring = Nothing
-        '        End Try
-        '    End If
-        'End If
-
-        Return Outstring
+        Return HasOne
 
     End Function
 
@@ -1096,13 +1389,13 @@ Public Class UtilsCommon
 
         Dim Valid As Boolean = True
 
-        Dim Matches As MatchCollection
-        Dim MatchString As Match
+        Dim Matches As Text.RegularExpressions.MatchCollection
+        Dim MatchString As Text.RegularExpressions.Match
         Dim Pattern As String
         Dim tf As Boolean
 
         Pattern = "%{[^}]*}"
-        Matches = Regex.Matches(Instring, Pattern)
+        Matches = Text.RegularExpressions.Regex.Matches(Instring, Pattern)
         If Matches.Count > 0 Then
             For Each MatchString In Matches
                 tf = MatchString.Value.Contains("%{System.")
@@ -1118,34 +1411,6 @@ Public Class UtilsCommon
         Return Valid
     End Function
 
-    'Public Sub CopyProperties(Source As Object, Destination As Object)
-
-    '    Dim sourceType As Type = HCComObject.GetCOMObjectType(Source)
-    '    Dim destType As Type = HCComObject.GetCOMObjectType(Destination)
-
-    '    Dim sourceProps() As PropertyInfo = sourceType.GetProperties()
-    '    Dim destProps() As PropertyInfo = destType.GetProperties()
-
-    '    For Each sourceProp As PropertyInfo In sourceProps
-    '        For Each destProp As PropertyInfo In destProps
-    '            If destProp.CanWrite Then
-    '                If destProp.Name <> "Parent" Then
-    '                    If destProp.Name = sourceProp.Name Then
-    '                        If destProp.PropertyType.IsAssignableFrom(sourceProp.PropertyType) Then
-    '                            Try
-    '                                Dim tmpValue = sourceProp.GetValue(Source, Nothing)
-    '                                If Not tmpValue Is Nothing Then destProp.SetValue(Destination, tmpValue, Nothing)
-    '                            Catch ex As Exception
-    '                            End Try
-    '                        End If
-    '                    End If
-    '                End If
-    '            End If
-    '        Next
-    '    Next
-
-    'End Sub
-
     Public Function PropNameFromFormula(PropFormula As String) As String
         ' '%{System.Title}'            -> 'Title'
         ' '%{Custom.Donut|R12}'        -> 'Donut'
@@ -1153,8 +1418,8 @@ Public Class UtilsCommon
         ' '%{Custom.foo|bar.baz|R12}'  -> 'foo|bar.baz'
 
         Dim PropName As String
-        Dim Matches As MatchCollection
-        Dim Match As Match
+        Dim Matches As Text.RegularExpressions.MatchCollection
+        Dim Match As Text.RegularExpressions.Match
         Dim Pattern As String
 
         PropName = PropFormula
@@ -1166,11 +1431,11 @@ Public Class UtilsCommon
         If PropName.StartsWith("Query") Then PropName = "Query"
 
         Pattern = "^(.*)(\|R[0-9]+)$"
-        Matches = Regex.Matches(PropName, Pattern)
+        Matches = Text.RegularExpressions.Regex.Matches(PropName, Pattern)
 
         If Matches.Count > 0 Then
             Match = Matches(0)
-            PropName = Regex.Replace(Match.Value, Pattern, "$1")
+            PropName = Text.RegularExpressions.Regex.Replace(Match.Value, Pattern, "$1")
         End If
 
         Return PropName
@@ -1191,26 +1456,63 @@ Public Class UtilsCommon
         ' '%{System.Title}' -> 0
         ' '%{System.Title|R12}' -> 12
 
-        Dim Matches As MatchCollection
-        Dim Match As Match
+        Dim Matches As Text.RegularExpressions.MatchCollection
+        Dim Match As Text.RegularExpressions.Match
         Dim Pattern As String
 
         Dim ModelIdxString As String
         Dim ModelIdx As Integer
 
         Pattern = "^.*R([0-9]+)}$"
-        Matches = Regex.Matches(PropFormula, Pattern)
+        Matches = Text.RegularExpressions.Regex.Matches(PropFormula, Pattern)
 
         If Matches.Count = 0 Then
             ModelIdx = 0
         Else
             Match = Matches(Matches.Count - 1)
-            ModelIdxString = Regex.Replace(Match.Value, Pattern, "$1")
+            ModelIdxString = Text.RegularExpressions.Regex.Replace(Match.Value, Pattern, "$1")
             ModelIdx = CInt(ModelIdxString)
         End If
 
         Return ModelIdx
     End Function
+
+    Public Sub CopyProperties(Source As Object, Destination As Object, ErrorLogger As Logger)
+
+        Dim sourceType As Type = HCComObject.GetCOMObjectType(Source)
+        Dim destType As Type = HCComObject.GetCOMObjectType(Destination)
+
+        Dim sourceProps() As Reflection.PropertyInfo = sourceType.GetProperties()
+        Dim destProps() As Reflection.PropertyInfo = destType.GetProperties()
+
+        For Each sourceProp As Reflection.PropertyInfo In sourceProps
+            For Each destProp As Reflection.PropertyInfo In destProps
+                If destProp.CanWrite Then
+                    If destProp.Name <> "Parent" Then
+                        If destProp.Name = sourceProp.Name Then
+                            If destProp.PropertyType.IsAssignableFrom(sourceProp.PropertyType) Then
+                                Try
+                                    Dim tmpValue = sourceProp.GetValue(Source, Nothing)
+                                    If tmpValue IsNot Nothing Then
+                                        Try
+                                            destProp.SetValue(Destination, tmpValue, Nothing)
+                                        Catch ex2 As Exception
+                                            'ErrorLogger.AddMessage($"Unable to set value for '{sourceProp.Name}'.  Exception was '{ex2.Message}'")
+                                        End Try
+                                    Else
+                                        'ErrorLogger.AddMessage($"Null value returned for '{sourceProp.Name}'")
+                                    End If
+                                Catch ex As Exception
+                                    'ErrorLogger.AddMessage($"Exception occurred on '{sourceProp.Name}'.  Exception was '{ex.Message}'")
+                                End Try
+                            End If
+                        End If
+                    End If
+                End If
+            Next
+        Next
+
+    End Sub
 
 
 End Class

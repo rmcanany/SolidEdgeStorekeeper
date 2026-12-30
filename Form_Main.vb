@@ -1000,7 +1000,7 @@ Public Class Form_Main
         Dim UC As New UtilsCommon
 
         Dim VariableProps As List(Of Prop) = Props.GetPropsOfType("Variable")
-        Dim VariableDict As Dictionary(Of String, SolidEdgeFramework.variable) = UC.GetDocVariables(SEDoc)
+        Dim VariableDict As Dictionary(Of String, SolidEdgeFramework.variable) = UC.GetDocVariables(SEDoc, UseDisplayName:=True)
 
         SEApp.DelayCompute = True
 
@@ -1155,7 +1155,7 @@ Public Class Form_Main
                     Success = False
                     ErrorLogger.AddMessage($"Unable to process formula {StringFormula.Value}")
                 Else
-                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value)
+                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value, ErrorLogger)
                 End If
             End If
         Next
@@ -1168,7 +1168,7 @@ Public Class Form_Main
                 Dim PropertyName As String = UC.PropNameFromFormula(SEPropertyNameProp.Value) ' Hardware
                 Try
                     Dim Value = CBool(BooleanFormula.Value)
-                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value)
+                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value, ErrorLogger)
                 Catch ex As Exception
                     Success = False
                     ErrorLogger.AddMessage($"Unable to process formula {BooleanFormula.Value}")
@@ -1190,7 +1190,7 @@ Public Class Form_Main
                 'Dim Value = MaterialFormula.Value ' STEEL
                 Dim Value = Me.ActiveMaterial
                 If Not Value = "" Then
-                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value)
+                    UC.SetPropValue(SEDoc, PropertySetName, PropertyName, ModelLinkIdx:=0, AddProp, Value, ErrorLogger)
                     UM.UpdateMaterialFromMaterialTable(SEApp, SEDoc, Me.MaterialTable, False, True, False, "", Nothing, False, False, SubLogger)
                 Else
                     ErrorLogger.AddMessage("Active material not set")
@@ -1209,7 +1209,7 @@ Public Class Form_Main
 
         Dim UC As New UtilsCommon
 
-        Dim VariableDict As Dictionary(Of String, SolidEdgeFramework.variable) = UC.GetDocVariables(SEDoc)
+        Dim VariableDict As Dictionary(Of String, SolidEdgeFramework.variable) = UC.GetDocVariables(SEDoc, UseDisplayName:=True)
 
         If Not VariableDict.Keys.Contains("ThreadTextureLength") Then Exit Sub
 
