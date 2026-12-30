@@ -45,7 +45,8 @@ Public Class UtilsPreferences
         Dim s As String = ""
 
         Dim SkipProps As New List(Of String)
-        SkipProps.AddRange({"hcpropertiesdata", "logger", "hcpropertiescache", "xmldocument", "application", "assemblydocument"})
+        SkipProps.AddRange({"hcpropertiesdata", "logger", "hcpropertiescache", "xmldocument"})
+        SkipProps.AddRange({"application", "assemblydocument"})
 
         For Each PropInfo As System.Reflection.PropertyInfo In PropInfos
 
@@ -74,7 +75,6 @@ Public Class UtilsPreferences
                         s = $"In UtilsPreferences.SaveFormMainSettings: PropInfo.PropertyType.Name not recognized{vbCrLf}"
                     End If
                     s = $"{s}    '{PropInfo.PropertyType.Name}'{vbCrLf}"
-                    'MsgBox(String.Format("PropInfo.PropertyType.Name '{0}' not recognized", PropType))
             End Select
 
 
@@ -94,7 +94,6 @@ Public Class UtilsPreferences
                         'Case "hcpropertiescache"
                         '    ' Nothing to do here.  HCPropertiesCache is saved separately.
                     Case Else
-                        'MsgBox(String.Format("In UtilsPreferences.SaveFormMainSettings: PropInfo.PropertyType.Name '{0}' not recognized", PropInfo.PropertyType.Name))
                 End Select
             End If
 

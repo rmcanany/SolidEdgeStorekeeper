@@ -308,6 +308,10 @@ Public Class Form_Main
     Public Property PropertyCacheDirectories As List(Of String)
     Public Property PropertyCacheOutOfDate As Boolean
 
+    Private Property FilenameIndex As Dictionary(Of String, TreeNode)
+
+    Private Property FNCM As UtilsFilenameCharmap
+
 
     ' https://community.sw.siemens.com/s/question/0D5Vb00000Krsy5KAB/handling-events-how-to-use-help-example
     ' https://github.com/SolidEdgeCommunity/Samples/blob/master/General/EventHandling/vb/EventHandling/MainForm.vb
@@ -1483,12 +1487,12 @@ Public Class Form_Main
             Filename = $"{Me.LibraryDirectory}\{Filename}"
         End If
 
-
-        Dim UFC As New UtilsFilenameCharmap
+        If Me.FNCM Is Nothing Then Me.FNCM = New UtilsFilenameCharmap
+        'Dim UFC As New UtilsFilenameCharmap
 
         Dim Directory As String = IO.Path.GetDirectoryName(Filename)
 
-        Filename = UFC.SubstituteIllegalCharacters(IO.Path.GetFileName(Filename))
+        Filename = Me.FNCM.SubstituteIllegalCharacters(IO.Path.GetFileName(Filename))
 
         Filename = $"{Directory}\{Filename}"
 
@@ -2082,6 +2086,8 @@ Public Class Form_Main
         End If
     End Function
     Private Sub PopulateTreeView(XmlDoc As System.Xml.XmlDocument, Splash As FormSplash)
+
+        Me.FilenameIndex = Nothing
 
         TreeView1.BeginUpdate()
 
@@ -3013,57 +3019,6 @@ Public Class Form_Main
         Return FullPath
     End Function
 
-    Public Function SearchTVFilename(Filename As String, _ErrorLogger As Logger) As TreeNode
-        Dim TVOutNode As TreeNode = Nothing
-
-        Dim TVCurrentNode As TreeNode = TreeView1.Nodes(0)
-
-        TreeView1.BeginUpdate()
-        DataGridViewDataInspector.Visible = False
-        'ComboBoxMaterials.Visible = False
-        Me.SearchingTVFilename = True
-
-        DoSearchTVFilename(TVCurrentNode, Filename, TVOutNode, _ErrorLogger)
-
-        TreeView1.EndUpdate()
-        DataGridViewDataInspector.Visible = True
-        'ComboBoxMaterials.Visible = True
-        Me.SearchingTVFilename = False
-
-        Return TVOutNode
-    End Function
-
-    Private Sub DoSearchTVFilename(TVInNode As TreeNode, Filename As String, ByRef TVOutNode As TreeNode, _ErrorLogger As Logger)
-
-        If TVInNode.Nodes.Count > 0 Then
-            For Each ChildNode As TreeNode In TVInNode.Nodes
-                If TVOutNode IsNot Nothing Then
-                    Exit For
-                End If
-                DoSearchTVFilename(ChildNode, Filename, TVOutNode, _ErrorLogger)
-            Next
-        Else
-            Me.SelectedNodeFullPath = TVInNode.FullPath
-            Dim tmpFilename = GetFilenameFromPropsFormula(IO.Path.GetExtension(Filename), _ErrorLogger)
-            tmpFilename = IO.Path.GetFileName(tmpFilename)
-            TextBoxStatus.Text = tmpFilename
-            System.Windows.Forms.Application.DoEvents()
-
-            If Not tmpFilename = "" Then
-                If Me.MaterialsList IsNot Nothing Then
-                    For Each Material As String In Me.MaterialsList
-                        Filename = Filename.Replace(Material, "")
-                        tmpFilename = tmpFilename.Replace(Material, "")
-                    Next
-                End If
-                If tmpFilename = Filename Then
-                    TVOutNode = TVInNode
-                End If
-
-            End If
-        End If
-    End Sub
-
     Public Sub ReloadXml()
         Dim PreviousAlwaysReadExcel As Boolean = Me.AlwaysReadExcel
 
@@ -3603,6 +3558,11 @@ Public Class Form_Main
     Private Sub ScrollToSelectedMenuItem_Click(sender As Object, e As EventArgs) Handles ScrollToSelectedMenuItem.Click
 
         Dim PreviousSelectedNodeFullPath As String = Me.SelectedNodeFullPath
+        Dim PreviousActiveMaterial = Me.ActiveMaterial
+        Dim PreviousSaveIn = ComboBoxSaveIn.Text
+
+        Me.SaveInLibrary = True
+
         Dim Proceed As Boolean = True
 
         Me.ErrorLogger = New HCErrorLogger("Storekeeper")
@@ -3611,17 +3571,21 @@ Public Class Form_Main
         If Not CheckStartConditions(PropertySearchFilename:="", SEAppOnly:=True, StartLogger) Then
             TextBoxStatus.Text = ""
             Me.ErrorLogger.ReportErrors(UseMessageBox:=True)
+            ComboBoxSaveIn.Text = PreviousSaveIn
             Exit Sub
         End If
 
         Me.FileLogger = Me.ErrorLogger.AddLogger("Scroll to selected")
 
         If SEApp.ActiveSelectSet.Count = 0 Then
+            Proceed = False
             Me.FileLogger.AddMessage("No parts selected in Solid Edge")
-        Else
-            Dim Occurrence As SolidEdgeAssembly.Occurrence = Nothing
-            Dim Filename As String = ""
+        End If
 
+        Dim Occurrence As SolidEdgeAssembly.Occurrence = Nothing
+        Dim Filename As String = ""
+
+        If Proceed Then
             Dim Item As Object = SEApp.ActiveSelectSet.Item(1)
             Dim ComType As Type = HCComObject.GetCOMObjectType(Item)
 
@@ -3645,45 +3609,100 @@ Public Class Form_Main
                 Proceed = False
                 FileLogger.AddMessage($"Unable to process selected item")
             End Try
+        End If
 
-            If Proceed Then
-                Filename = Occurrence.Name.Split(":")(0)  ' Part1.par:1 -> Part1.par
+        If Proceed Then
+            Filename = Occurrence.Name.Split(":")(0)  ' Part1.par:1 -> Part1.par
 
-                Dim Node As TreeNode
-                Node = SearchTVFilename(Filename, FileLogger)
-                If Node IsNot Nothing Then
-                    Me.SelectedNodeFullPath = Node.FullPath
-                    Node.EnsureVisible()
+            If Me.FilenameIndex Is Nothing Then
+                Me.Cursor = Cursors.WaitCursor
 
-                    Dim PreviousBackColor = Node.BackColor
-                    TextBoxStatus.Text = Filename
+                Me.FilenameIndex = New Dictionary(Of String, TreeNode)(StringComparer.OrdinalIgnoreCase)
+                Me.FNCM = New UtilsFilenameCharmap
 
-                    For i = 0 To 5
-                        If Node.BackColor = PreviousBackColor Then
-                            Node.BackColor = Color.LightBlue
-                        Else
-                            Node.BackColor = PreviousBackColor
-                        End If
-                        System.Windows.Forms.Application.DoEvents()
-                        System.Threading.Thread.Sleep(200)
-                    Next
-                    Node.BackColor = PreviousBackColor
-                    System.Windows.Forms.Application.DoEvents()
+                PopulateFilenameIndex(IO.Path.GetExtension(Filename), FileLogger)
 
-                Else
-                    Me.SelectedNodeFullPath = PreviousSelectedNodeFullPath
-                    FileLogger.AddMessage($"Filename not found '{Filename}'")
-                    TextBoxStatus.Text = ""
-                End If
+                Me.ActiveMaterial = PreviousActiveMaterial
+
+                Me.Cursor = Cursors.Default
             End If
 
+            Dim Node As TreeNode = Nothing
+            If Me.FilenameIndex.TryGetValue(Filename, Node) Then
+                Me.SelectedNodeFullPath = Node.FullPath
+                Node.EnsureVisible()
+                TreeView1.SelectedNode = Node
+            Else
+                FileLogger.AddMessage($"File not found in database '{IO.Path.GetFileName(Filename)}'")
+                Me.SelectedNodeFullPath = PreviousSelectedNodeFullPath
 
-
+            End If
         End If
+
+        ComboBoxSaveIn.Text = PreviousSaveIn
 
         Me.ErrorLogger.ReportErrors(UseMessageBox:=True)
 
     End Sub
+
+    Private Sub PopulateFilenameIndex(
+        Extension As String,
+        _ErrorLogger As Logger)
+
+        TextBoxStatus.Text = "Building filename index"
+        TextBoxStatus.Refresh()
+
+        Dim TVCurrentNode As TreeNode = TreeView1.Nodes(0)
+
+        TreeView1.BeginUpdate()
+        DataGridViewDataInspector.Visible = False
+        Me.SearchingTVFilename = True
+
+        DoPopulateFilenameIndex(Extension, TVCurrentNode, _ErrorLogger)
+
+        TreeView1.EndUpdate()
+        DataGridViewDataInspector.Visible = True
+        Me.SearchingTVFilename = False
+
+        TextBoxStatus.Text = ""
+    End Sub
+
+    Private Sub DoPopulateFilenameIndex(
+        Extension As String,
+        TVInNode As TreeNode,
+        _ErrorLogger As Logger)
+
+        If TVInNode.Nodes.Count > 0 Then
+            For Each ChildNode As TreeNode In TVInNode.Nodes
+                DoPopulateFilenameIndex(Extension, ChildNode, _ErrorLogger)
+            Next
+        Else
+            Me.SelectedNodeFullPath = TVInNode.FullPath
+
+            If Me.MaterialsList.Count > 0 Then
+                For Each Material As String In Me.MaterialsList
+                    Me.ActiveMaterial = Material
+
+                    Dim tmpFilename = GetFilenameFromPropsFormula(Extension, _ErrorLogger)
+                    tmpFilename = IO.Path.GetFileName(tmpFilename)
+
+                    If Not tmpFilename = "" Then
+                        Me.FilenameIndex.TryAdd(tmpFilename, TVInNode)
+                    End If
+
+                Next
+            Else
+                Dim tmpFilename = GetFilenameFromPropsFormula(Extension, _ErrorLogger)
+                tmpFilename = IO.Path.GetFileName(tmpFilename)
+
+                If Not tmpFilename = "" Then
+                    Me.FilenameIndex.TryAdd(tmpFilename, TVInNode)
+                End If
+
+            End If
+        End If
+    End Sub
+
 
     Private Sub FastenerStackToolStripMenuItem_Click(sender As Object, e As EventArgs) Handles FastenerStackToolStripMenuItem.Click
 
