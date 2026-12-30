@@ -745,7 +745,7 @@ Public Class HCPropertiesData
     Public Function SplitPropSetNamePair(PropSetNamePair As String) As (Propset As String, Propname As String)
         Dim Result = ("", "")
 
-        Dim Splitter As List(Of String) = PropSetNamePair.Split("."c, count:=2).ToList
+        Dim Splitter As List(Of String) = PropSetNamePair.Split({"."c}, count:=2).ToList
         If Splitter.Count = 2 Then
             If Not (String.IsNullOrEmpty(Splitter(0)) OrElse String.IsNullOrEmpty(Splitter(1))) Then
                 Result = (Splitter(0), Splitter(1))
@@ -1249,20 +1249,16 @@ Public Class PropertyData
             Throw New Exception($"{Me.ToString}: Missing property names in JSON dictionary")
         End If
 
-        Try
-            Me.Name = tmpDict("Name")
-            Me.EnglishName = tmpDict("EnglishName")
-            Me.SSName = tmpDict("SSName")
-            Me.PropertySetName = CType(CInt(tmpDict("PropertySetName")), PropertySetNameConstants)
-            Me.PropertySetActualName = tmpDict("PropertySetActualName")
-            Me.TypeName = CType(CInt(tmpDict("TypeName")), TypeNameConstants)
-            Me.PropID = CInt(tmpDict("PropID"))
-            Me.PropertySource = CType(CInt(tmpDict("PropertySource")), PropertySourceConstants)
-            Me.FavoritesListIdx = CInt(tmpDict("FavoritesListIdx"))
-            Me.IsDuplicate = CBool(tmpDict("IsDuplicate"))
-        Catch ex As Exception
-
-        End Try
+        Me.Name = tmpDict("Name")
+        Me.EnglishName = tmpDict("EnglishName")
+        Me.SSName = tmpDict("SSName")
+        Me.PropertySetName = CType(CInt(tmpDict("PropertySetName")), PropertySetNameConstants)
+        Me.PropertySetActualName = tmpDict("PropertySetActualName")
+        Me.TypeName = CType(CInt(tmpDict("TypeName")), TypeNameConstants)
+        Me.PropID = CInt(tmpDict("PropID"))
+        Me.PropertySource = CType(CInt(tmpDict("PropertySource")), PropertySourceConstants)
+        Me.FavoritesListIdx = CInt(tmpDict("FavoritesListIdx"))
+        Me.IsDuplicate = CBool(tmpDict("IsDuplicate"))
 
     End Sub
 

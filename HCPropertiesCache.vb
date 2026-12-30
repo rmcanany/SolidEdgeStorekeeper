@@ -182,7 +182,7 @@ Public Class HCPropertiesCache
             Catch ex As Exception
                 If SSDoc IsNot Nothing Then SSDoc.Close()
                 ' Not a big enough error to stop cache creation.  Don't set Success = False.
-                ErrorLogger.AddMessage($"Warning: Could not process {Filename}.  Exception: {ex.Message}")
+                ErrorLogger.AddWarning($"Could not process {Filename}.  Exception: {ex.Message}")
                 Continue For
             End Try
 
