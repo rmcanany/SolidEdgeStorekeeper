@@ -13,10 +13,10 @@
 CREDITS</h2></summary>
 
 **Contributors**  
-@[Francesco Arfilli], @TeeVar, @Seva
+@[Francesco Arfilli], @TeeVar, @Seva, @Claude
 
 **Beta Testing, Bug Reports, and Helpful Feedback**  
-@SeanCresswell, @[Francesco Arfilli], @arekkul, @[Imre Szucs], @64Pacific, @Seva, @hawcad, @rob.wolbrink7456, @pedja, @TeeVar, @jpoat-seesai, @MaxHeuwekemeijer, @THofmaAMS
+@SeanCresswell, @arekkul, @[Imre Szucs], @64Pacific, @hawcad, @rob.wolbrink7456, @pedja, @jpoat-seesai, @MaxHeuwekemeijer, @THofmaAMS
 
 *Feedback from users*
 
@@ -75,9 +75,9 @@ For vendor-type parts, use **Property Search**.  Enter the search terms, then cl
 - `Open`  Opens the selected file in Solid Edge.
 - `Open folder`  Opens the file's directory in Windows File Explorer.
 
-Note, the program does not come with any vendor-type parts; you're on you own for that.  Simply add what you need (and probably already have) to the library, in a subdirectory if you prefer.  
+Note, the program does not come with any vendor-type parts; you're on your own for that.  Simply add what you need (and probably already have) to the library, in a subdirectory if you prefer.  
 
-That's pretty much all there is to know about vendor type parts.  For the others, a bit more information follows.
+That's pretty much all there is to know about vendor-type parts.  For the others, a bit more information follows.
 
 You can set the file names according to your preference.  You can specify the material or any other SE file property.  File names and properties can accept formulas as input.  So you can do stuff like:
 
@@ -128,7 +128,7 @@ To install, do one of the following
 
 To get the latest release, click the file `SolidEdgeStorekeeper-VYYYY.N.zip`.  You may have to expand the Assets dropdown to see it.  Your browser should prompt you to save it. 
 
-Choose a convenient location on your machine. Extract the zip file (right-click > Extract All).  Verify the directory is not blocked or read-only (right-click > Properties).  The program needs to be unblocked with write access to function properly.  
+Choose a convenient location on your machine. Extract the zip file (right-click > Extract All).  Verify the directory (not the *.zip) is not blocked or read-only (right-click > Properties).  The program needs to be unblocked with write access to function properly.  
 
 Double-click `Storekeeper.exe` to run.  The first time you do, you may get a `Windows Protected Your PC` message.  You can click `More Info` followed by `Run Anyway` to launch the program. 
 
@@ -159,7 +159,7 @@ Copy one or both to your Solid Edge Materials directory to make them available. 
 
 ### Data and Templates
 
-The program defaults to the SE2025 dataset, which is geared towards Ansi users.  If use Iso, you can change the Data and Templates directories to SE2019.  That is also done on the options page.
+The program defaults to the SE2025 dataset, which is geared towards Ansi users.  If you use Iso, you can change the Data and Templates directories to SE2019.  That is also done on the options page.
 
 ### Localized SE Installations
 
@@ -233,12 +233,12 @@ The library is where the standard parts you create are stored.  The default is i
 - **DATA DIRECTORY**  
 The spreadsheet contains the variables required for each size of each type of part.  By default, it is stored in the `Preferences\DataSE2025` directory. 
 
-  Change the data directory to `Preferences\DataSE2019` if you want to use the alternative templates.  
+  Change the data directory to `Preferences\DataSE2019` if you want to use the alternative templates.  (There are actually two datasets.  They're the same, except the `_PL` version is in Polish.)
 
 - **TEMPLATE DIRECTORY**  
 The templates are SE part files that have variable-table-driven geometry to create new parts of a given type.  By default they are stored in the `Preferences\TemplatesSE2025` folder.
 
-  As noted at the outset, the original templates were updated in SE2025.  They will only work if you're using that version or newer.  An alternative set of templates, created with SE2019, was generously contributed by **@TeeVar**.  To use them, change the template directory to `Preferences\TemplatesSE2019`.  
+  As noted at the outset, the original templates were updated in SE2025.  They will only work if you're using that version or newer.  An alternative set of templates, created with SE2019, was generously contributed by **@TeeVar**.  To use them, change the template directory to `Preferences\TemplatesSE2019`.  (There is no Polish version of the templates.)
 
   Even if you have a newer version of Solid Edge, you may still want to use the SE2019 templates.  Unlike me, **@TeeVar** is an ISO native speaker.  If you work with that standard, his naming conventions will probably be more familiar and useful to you.
 
@@ -311,7 +311,7 @@ The material table is usually your normal SE material table.  However, for a qui
 <img src="media/spacer.png">
 Property Search Toolbar</h3></summary>
 
-Enter the search terms in the text box.  Click ![Search Button](media/icons8-search-16.png) to initiate the search.  All other settings are on the options page, discussed next.
+Enter the search terms in the text box.  Hit `Return` (or click ![Search Button](media/icons8-search-16.png)) to initiate the search.  All other settings are on the options page, discussed next.
 
 <p align="center">
   <img src="media/property_search_toolbar.png">

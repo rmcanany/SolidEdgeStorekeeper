@@ -3620,7 +3620,8 @@ Public Class Form_Main
                 Me.FilenameIndex = New Dictionary(Of String, TreeNode)(StringComparer.OrdinalIgnoreCase)
                 Me.FNCM = New UtilsFilenameCharmap
 
-                PopulateFilenameIndex(IO.Path.GetExtension(Filename), FileLogger)
+                Dim IndexLogger As Logger = New HCErrorLogger("Storekeeper").AddLogger("Filename index")
+                PopulateFilenameIndex(IO.Path.GetExtension(Filename), IndexLogger)
 
                 Me.ActiveMaterial = PreviousActiveMaterial
 

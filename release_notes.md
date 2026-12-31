@@ -13,28 +13,30 @@ Please note, the program has been used on thousands of our files, but none of yo
 
 Feel free to report bugs and/or ideas for improvement on the [<ins>**Solid Edge Forum**</ins>](https://community.sw.siemens.com/s/topic/0TO4O000000MihiWAC/solid-edge) or [<ins>**GitHub**</ins>](https://github.com/rmcanany/SolidEdgeStorekeeper/issues).
 
-## V2026.2
+## V2027.1
 
 ### Property Search
 
-Added several improvements for speed and reliability.  (With assistance from **@Claude**.  Thank you!)
+Made several improvements for speed and reliability.  (With assistance from **@Claude**.  Thank you!)
 
 <p align="center">
   <img src="media/property_search_options.png">
 </p>
 
-The cache is noticeably faster, primarily because unused properties are no longer indexed.  Also, the number of files can be limited to selected directories, rather than the whole library.  Since property search is primarily for vendor-style parts, this can cut down the amount of stored data significantly.  
+Property search is now almost instantaneous.  The cache only indexes populated properties.  Also, the search can be limited to selected directories, rather than the whole library; since property search is primarily for vendor-style parts, this can reduce search time significantly.  
 
-Previously, creating a cache was optional; now it is required.  After upgrading, click Update before your first search.  The first build may take a while; after that, updates only read files that changed.
+Previously, creating a cache was optional; now it is required.  After upgrading, click `Update` before your first search.  The first build may take a while; after that, an update only inspects files that have changed.  During an update, `Cancel` changes to a `Stop` button.  Click it to interrupt the update.  Next time you start, it picks up where it left off.
 
-The program now tracks settings changes, and notifies you if one causes the cache to go out of date.  It does so by turning the Update button orange, as shown above.  While the program can detect internal changes, it does not check the library itself.  It does show the time of the last update; you can use that to decide when it's time for a refresh.
+The program tracks settings changes, and notifies you if one causes the cache to go out of date.  You'll know because the `Update` button turns orange, as shown above.  While the program can detect internal changes, it does not check the library itself.  It does show the time of the last update; you can use that to decide when it's time for a refresh.
 
-Duplicate properties, like the two shown above, are supported as before.  However, it is now easier to see which property set (`System` or `Custom`) you are using.
+Duplicate properties, like the two shown above, are supported as before.  However, it is now easier to see which property set (`System` or `Custom`) you are using.  The new format stores the two separately. If you have duplicates, or are starting with a new `Preferences` directory, select your templates and click `Populate` before you click `Update`. Otherwise, your saved properties will work as they are.
 
 ### Other
 
-- Fixed some typos and other inconsistencies in the data sets.  (Thank you **@MaxHeuwekemeijer** and **@Claude!**)
-- Solid Edge no longer has to be running to start the program.  The check has been pushed to the processing step, where it belongs.
+- Fixed some typos and other inconsistencies in the data sets.  (Thank you **@TeeVar**, **@MaxHeuwekemeijer** and **@Claude**!)
+- Solid Edge no longer has to be running to start the program.  (Thank you **@TeeVar**!)  The check has been pushed to the processing step, where it belongs.
+- The `Scroll to selected` command now scans the entire tree on first use, creating a reverse lookup table; subsequent searches are very fast.  Also, fixed an issue when the selected part's material was not the same as the active material in Storekeeper.
+- Implemented collapsible sections for the Readme page.
 
  
 ## V2026.1
