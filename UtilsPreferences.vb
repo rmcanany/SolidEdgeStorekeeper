@@ -248,6 +248,59 @@ Public Class UtilsPreferences
     End Function
 
 
+    Public Function GetSEInstallDirectory() As String
+        Dim SEInstallData As New SEInstallDataLib.SEInstallData
+        Return IO.Path.GetDirectoryName(SEInstallData.GetInstalledPath)
+    End Function
+
+    Public Function GetPreferredDirFromFile(
+        Filename As String,
+        Filetype As String,
+        Optional FallbackPath As String = ""
+        ) As String
+
+        Return GetPreferredDirFromDir(IO.Path.GetDirectoryName(Filename), Filetype, FallbackPath)
+
+    End Function
+
+    Public Function GetPreferredDirFromDir(
+        Dirname As String,
+        Filetype As String,
+        Optional FallbackPath As String = ""
+        ) As String
+
+        If IO.Directory.Exists(Dirname) Then
+            Return Dirname
+        ElseIf Not FallbackPath = "" AndAlso IO.Directory.Exists(FallbackPath) Then
+            Return FallbackPath
+        Else
+            Dim Outname As String = ""
+            Select Case Filetype.ToLower
+                Case "setemplate"
+                    Outname = $"{GetSEInstallDirectory()}\Template"
+                Case "sematerialtable"
+                    Outname = $"{GetSEInstallDirectory()}\Preferences\Materials"
+                Case "sepreferences"
+                    Outname = $"{GetSEInstallDirectory()}\Preferences"
+                Case "storekeeperlibrary"
+                    Outname = $"{GetPreferencesDirectory()}\Library"
+                Case "storekeeperpreferences", "storekeeperdata", "storekeepertemplate"
+                    Outname = GetPreferencesDirectory()
+                Case Else
+                    MsgBox($"GetPreferredDirFromDir: Filetype not recognized: '{Filetype}'", vbOKOnly)
+                    Outname = ""
+            End Select
+
+            If IO.Directory.Exists(Outname) Then
+                Return Outname
+            ElseIf IO.Directory.Exists(IO.Path.GetDirectoryName(Outname)) Then
+                Return IO.Path.GetDirectoryName(Outname)
+            Else
+                Return GetStartupDirectory()
+            End If
+        End If
+
+    End Function
     '###### FILENAME CHARMAP ######
 
     Public Sub CreateFilenameCharmap()

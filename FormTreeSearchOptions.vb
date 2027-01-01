@@ -321,7 +321,7 @@ Public Class FormTreeSearchOptions
         tmpFolderDialog.IsFolderPicker = True
 
         Dim UP As New UtilsPreferences
-        tmpFolderDialog.InitialDirectory = UP.GetPreferencesDirectory
+        tmpFolderDialog.InitialDirectory = UP.GetPreferredDirFromDir(IO.Path.GetDirectoryName(Me.LibraryDirectory), "StorekeeperPreferences")
 
         If tmpFolderDialog.ShowDialog() = DialogResult.OK Then
             Me.LibraryDirectory = tmpFolderDialog.FileName
@@ -334,10 +334,7 @@ Public Class FormTreeSearchOptions
         tmpFolderDialog.IsFolderPicker = True
 
         Dim UP As New UtilsPreferences
-        Dim PreferencesDirectory = UP.GetPreferencesDirectory
-        If IO.Directory.Exists(PreferencesDirectory) Then
-            tmpFolderDialog.InitialDirectory = PreferencesDirectory
-        End If
+        tmpFolderDialog.InitialDirectory = UP.GetPreferredDirFromDir(IO.Path.GetDirectoryName(Me.TemplateDirectory), "StorekeeperPreferences")
 
         If tmpFolderDialog.ShowDialog() = DialogResult.OK Then
             Me.TemplateDirectory = tmpFolderDialog.FileName
@@ -350,10 +347,7 @@ Public Class FormTreeSearchOptions
         tmpFolderDialog.IsFolderPicker = True
 
         Dim UP As New UtilsPreferences
-        Dim PreferencesDirectory = UP.GetPreferencesDirectory
-        If IO.Directory.Exists(PreferencesDirectory) Then
-            tmpFolderDialog.InitialDirectory = PreferencesDirectory
-        End If
+        tmpFolderDialog.InitialDirectory = UP.GetPreferredDirFromDir(IO.Path.GetDirectoryName(Me.DataDirectory), "StorekeeperPreferences")
 
         If tmpFolderDialog.ShowDialog() = DialogResult.OK Then
             Me.DataDirectory = tmpFolderDialog.FileName
@@ -366,10 +360,8 @@ Public Class FormTreeSearchOptions
         tmpFileDialog.Title = "Select a material library"
         tmpFileDialog.Filter = "Material Library files|*.mtl"
 
-        Dim MaterialTableDirectory As String = IO.Path.GetDirectoryName(Me.MaterialTable)
-        If IO.Directory.Exists(MaterialTableDirectory) Then
-            tmpFileDialog.InitialDirectory = MaterialTableDirectory
-        End If
+        Dim UP As New UtilsPreferences
+        tmpFileDialog.InitialDirectory = UP.GetPreferredDirFromFile(Me.MaterialTable, "SEMaterialTable")
 
         If tmpFileDialog.ShowDialog() = DialogResult.OK Then
             Me.MaterialTable = tmpFileDialog.FileName

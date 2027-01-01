@@ -85,6 +85,7 @@
     Private Property PropertyCacheDirectories As List(Of String)
     Private Property CommittedCacheOutOfDate As Boolean
 
+
     Public Sub New(_FMain As Form_Main)
 
         ' This call is required by the designer.
@@ -140,6 +141,9 @@
         tmpFileDialog.Title = "Select an assembly template"
         tmpFileDialog.Filter = "Assembly Template|*.asm"
 
+        Dim UP As New UtilsPreferences
+        tmpFileDialog.InitialDirectory = UP.GetPreferredDirFromFile(Me.AssemblyTemplate, "SETemplate")
+
         If tmpFileDialog.ShowDialog() = DialogResult.OK Then
             AssemblyTemplate = tmpFileDialog.FileName
         End If
@@ -152,6 +156,9 @@
         tmpFileDialog.Title = "Select a part template"
         tmpFileDialog.Filter = "Part Template|*.par"
 
+        Dim UP As New UtilsPreferences
+        tmpFileDialog.InitialDirectory = UP.GetPreferredDirFromFile(Me.PartTemplate, "SETemplate", IO.Path.GetDirectoryName(Me.AssemblyTemplate))
+
         If tmpFileDialog.ShowDialog() = DialogResult.OK Then
             PartTemplate = tmpFileDialog.FileName
         End If
@@ -163,6 +170,9 @@
         Dim tmpFileDialog As New OpenFileDialog
         tmpFileDialog.Title = "Select a sheetmetal template"
         tmpFileDialog.Filter = "Sheetmetal Template|*.psm"
+
+        Dim UP As New UtilsPreferences
+        tmpFileDialog.InitialDirectory = UP.GetPreferredDirFromFile(Me.SheetmetalTemplate, "SETemplate", IO.Path.GetDirectoryName(Me.AssemblyTemplate))
 
         If tmpFileDialog.ShowDialog() = DialogResult.OK Then
             SheetmetalTemplate = tmpFileDialog.FileName

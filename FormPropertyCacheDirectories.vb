@@ -56,7 +56,9 @@ Public Class FormPropertyCacheDirectories
         Dim tmpFolderDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonOpenFileDialog
         tmpFolderDialog.IsFolderPicker = True
         tmpFolderDialog.Multiselect = True
-        tmpFolderDialog.InitialDirectory = Me.LibraryDirectory
+
+        Dim UP As New UtilsPreferences
+        tmpFolderDialog.InitialDirectory = UP.GetPreferredDirFromDir(Me.LibraryDirectory, "StorekeeperLibrary")
 
         If tmpFolderDialog.ShowDialog() = DialogResult.OK Then
             Dim tmpList As New List(Of String)
