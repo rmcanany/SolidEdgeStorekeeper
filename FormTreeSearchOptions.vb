@@ -1,6 +1,6 @@
 ﻿Option Strict On
 
-Imports Microsoft.WindowsAPICodePack.Dialogs
+'Imports Microsoft.WindowsAPICodePack.Dialogs.
 
 Public Class FormTreeSearchOptions
 
@@ -317,7 +317,7 @@ Public Class FormTreeSearchOptions
     End Sub
 
     Private Sub ButtonLibraryDirectory_Click(sender As Object, e As EventArgs) Handles ButtonLibraryDirectory.Click
-        Dim tmpFolderDialog As New CommonOpenFileDialog
+        Dim tmpFolderDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonOpenFileDialog
         tmpFolderDialog.IsFolderPicker = True
 
         Dim UP As New UtilsPreferences
@@ -330,7 +330,7 @@ Public Class FormTreeSearchOptions
     End Sub
 
     Private Sub ButtonTemplateDirectory_Click(sender As Object, e As EventArgs) Handles ButtonTemplateDirectory.Click
-        Dim tmpFolderDialog As New CommonOpenFileDialog
+        Dim tmpFolderDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonOpenFileDialog
         tmpFolderDialog.IsFolderPicker = True
 
         Dim UP As New UtilsPreferences
@@ -343,7 +343,7 @@ Public Class FormTreeSearchOptions
     End Sub
 
     Private Sub ButtonDataDirectory_Click(sender As Object, e As EventArgs) Handles ButtonDataDirectory.Click
-        Dim tmpFolderDialog As New CommonOpenFileDialog
+        Dim tmpFolderDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonOpenFileDialog
         tmpFolderDialog.IsFolderPicker = True
 
         Dim UP As New UtilsPreferences
@@ -522,7 +522,7 @@ Public Class FormTreeSearchOptions
             Dim s As String = "Xml Editor not found.  Select the executable."
             MsgBox(s)
 
-            Dim tmpFileDialog As New CommonOpenFileDialog
+            Dim tmpFileDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonOpenFileDialog
 
             If IO.Directory.Exists(XmlNotepadDirectory) Then
                 tmpFileDialog.InitialDirectory = XmlNotepadDirectory

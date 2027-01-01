@@ -250,6 +250,8 @@ Public Class UtilsPreferences
 
     Public Function GetSEInstallDirectory() As String
         Dim SEInstallData As New SEInstallDataLib.SEInstallData
+        ' GetInstalledPath get the directory of edge.exe, in the Programs directory.
+        ' We want one level up.
         Return IO.Path.GetDirectoryName(SEInstallData.GetInstalledPath)
     End Function
 
