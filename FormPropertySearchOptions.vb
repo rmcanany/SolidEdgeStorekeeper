@@ -228,6 +228,13 @@
 
         Dim UpdateLogger As New HCErrorLogger("Storekeeper")
 
+        Dim CacheDirectoryLogger As Logger = UpdateLogger.AddLogger("Cache directory check")
+        If Me.PropertyCacheDirectories.Count = 0 Then
+            CacheDirectoryLogger.AddMessage("No search directories specified.  Select one or more and try again.")
+            UpdateLogger.ReportErrors(UseMessageBox:=True)
+            Exit Sub
+        End If
+
         ' FormClosing event handles title bar form closure
         ButtonOK.Enabled = False
         ButtonSelectDirectories.Enabled = False

@@ -1,9 +1,8 @@
 ﻿Option Strict On
 
-Imports System.Text.RegularExpressions
-Imports System.Xml
-Imports Microsoft.WindowsAPICodePack.Dialogs
-
+'Imports System.Text.RegularExpressions
+'Imports System.Xml.
+'Imports Microsoft.WindowsAPICodePack.Dialogs
 
 Public Class Form_Main
 
@@ -279,8 +278,6 @@ Public Class Form_Main
         End Set
     End Property
 
-
-
     Private Property Props As Props
     Private Property TemplateDoc As SolidEdgeFramework.SolidEdgeDocument
     Public Property AssemblyPasteComplete As Boolean
@@ -316,6 +313,7 @@ Public Class Form_Main
     ' https://community.sw.siemens.com/s/question/0D5Vb00000Krsy5KAB/handling-events-how-to-use-help-example
     ' https://github.com/SolidEdgeCommunity/Samples/blob/master/General/EventHandling/vb/EventHandling/MainForm.vb
     Public SEAppEvents As SolidEdgeFramework.DISEApplicationEvents_Event
+
 
     Private Sub Startup()
 
@@ -1445,12 +1443,12 @@ Public Class Form_Main
                 Dim tmpAsmDoc As SolidEdgeAssembly.AssemblyDocument = Nothing
                 Dim tmpAsmDir As String = ""
 
-                Dim tmpFileDialog As New CommonSaveFileDialog
+                Dim tmpFileDialog As New Microsoft.WindowsAPICodePack.Dialogs.CommonSaveFileDialog
 
                 tmpFileDialog.Title = "Enter the file name for the new part"
                 tmpFileDialog.DefaultFileName = Filename
                 tmpFileDialog.EnsureFileExists = False
-                tmpFileDialog.Filters.Add(New CommonFileDialogFilter("Solid Edge Files", $"*{DefaultExtension.ToLower}"))
+                tmpFileDialog.Filters.Add(New Microsoft.WindowsAPICodePack.Dialogs.CommonFileDialogFilter("Solid Edge Files", $"*{DefaultExtension.ToLower}"))
                 If Me.SaveInAssemblyDirectory Then
                     Try
                         tmpAsmDoc = CType(SEApp.ActiveDocument, SolidEdgeAssembly.AssemblyDocument)
@@ -2968,9 +2966,9 @@ Public Class Form_Main
         Return XmlList
     End Function
 
-    Public Function XmlNodeFromPath(FullPath As String) As XmlNode
+    Public Function XmlNodeFromPath(FullPath As String) As Xml.XmlNode
 
-        Dim Node As XmlNode = Nothing
+        Dim Node As Xml.XmlNode = Nothing
         Dim FullPathList As List(Of String) = FullPath.Split("\").ToList
 
         Dim CurrentNode = XmlDoc.ChildNodes(1) ' Root node
@@ -2999,11 +2997,11 @@ Public Class Form_Main
 
     End Function
 
-    Public Function PathFromXmlNode(Node As XmlNode) As String
+    Public Function PathFromXmlNode(Node As Xml.XmlNode) As String
         Dim FullPath As String = Nothing
         Dim ReversedList As New List(Of String)
 
-        Dim CurrentNode As XmlNode = Node
+        Dim CurrentNode As Xml.XmlNode = Node
 
         While CurrentNode IsNot Nothing
             ReversedList.Add(CurrentNode.Name)
@@ -3165,21 +3163,20 @@ Public Class Form_Main
 
     End Sub
 
-    Private Function CheckPropertySearchStartConditions(StartLogger As Logger) As Boolean
-        Dim Success As Boolean = True
+    Private Sub CheckPropertySearchStartConditions(StartLogger As Logger)
 
         If Not IO.Path.Exists(AssemblyTemplate) Then
-            StartLogger.AddMessage($"Assembly template not found '{AssemblyTemplate}'")
+            StartLogger.AddMessage($"Assembly template not found '{IO.Path.GetFileName(AssemblyTemplate)}'")
         End If
         If Not IO.Path.Exists(PartTemplate) Then
-            StartLogger.AddMessage($"Part template not found '{PartTemplate}'")
+            StartLogger.AddMessage($"Part template not found '{IO.Path.GetFileName(PartTemplate)}'")
         End If
         If Not IO.Path.Exists(SheetmetalTemplate) Then
-            StartLogger.AddMessage($"Sheetmetal template not found '{SheetmetalTemplate}'")
+            StartLogger.AddMessage($"Sheetmetal template not found '{IO.Path.GetFileName(SheetmetalTemplate)}'")
         End If
         If Me.PropertyCacheDirectories IsNot Nothing Then
             If Me.PropertyCacheDirectories.Count = 0 Then
-                StartLogger.AddMessage($"No property search directories specified")
+                StartLogger.AddMessage($"No search directories specified")
             Else
                 For Each Dirname In Me.PropertyCacheDirectories
                     If Not IO.Path.Exists(Dirname) Then
@@ -3210,49 +3207,38 @@ Public Class Form_Main
 
             Next
             If MissingProps.Count > 0 Then
-                StartLogger.AddMessage("Search properties not found.  Either repopulate from templates, or customize and add manually.")
+                Dim MissingLogger As Logger = StartLogger.AddLogger("Options page search properties not found.  Either repopulate, or customize and add manually.")
                 For Each MissingProp As String In MissingProps
-                    StartLogger.AddMessage($"    {MissingProp}")
+                    MissingLogger.AddMessage($"'{MissingProp}'")
                 Next
             End If
         End If
 
         If Me.PropertiesCache Is Nothing Then
-            TextBoxStatus.Text = "Retrieving property cache"
-            System.Windows.Forms.Application.DoEvents()
+            ' Reading the cache from disk does not make it up to date.
+            ' Don't set Me.PropertyCacheOutOfDate = False.
+
             Me.PropertiesCache = New HCPropertiesCache(Me, StartLogger)
-            ' Reading the cache from disk does not make it up to date.  Don't set Me.PropertyCacheOutOfDate = False.
             TextBoxStatus.Text = ""
         End If
 
         If Me.PropertiesCache.Items.Count = 0 Then
-            StartLogger.AddMessage($"The property cache is empty and needs to be updated")
+            StartLogger.AddMessage($"Property cache is empty")
         End If
 
-        Success = Not StartLogger.HasErrors
+        If Me.PropertyCacheOutOfDate Then
+            StartLogger.AddWarning("Property cache is out of date")
+        End If
 
-        Return Success
-
-    End Function
+    End Sub
 
     Private Sub ButtonSearchProperties_Click(sender As Object, e As EventArgs) Handles ButtonSearchProperties.Click
 
         Dim ErrorLogger As New HCErrorLogger("Storekeeper")
-        Dim StartLogger As Logger = ErrorLogger.AddLogger("Check start conditions")
+        Dim StartLogger As Logger = ErrorLogger.AddLogger("Check Options page settings")
 
-        If Not CheckPropertySearchStartConditions(StartLogger) Then
-            ErrorLogger.ReportErrors(UseMessageBox:=True)
-            Exit Sub
-
-        ElseIf Me.PropertyCacheOutOfDate Then
-            Dim s As String = ""
-            s = $"The property cache is out of date.{vbCrLf}"
-            s = $"{s}Click OK to use it as is.{vbCrLf}"
-            s = $"{s}Click Cancel to stop the search, then update {vbCrLf}"
-            s = $"{s}the cache on the Property Search options page.{vbCrLf}"
-            Dim Result = MsgBox(s, vbOKCancel, "Property cache out of date")
-            If Result = vbCancel Then Exit Sub
-        End If
+        CheckPropertySearchStartConditions(StartLogger)
+        If Not ErrorLogger.OKToContinue() Then Exit Sub
 
         Dim SearchTerms As New List(Of String)
         For Each SearchTerm As String In TextBoxSearchTerms.Text.Trim.Split(CChar(" ")).ToList
@@ -3875,12 +3861,12 @@ Public Class Props
             OutString = OutString.Replace(FormulaID, PropDict(FormulaID))
         Next
 
-        Dim Matches As MatchCollection
+        Dim Matches As Text.RegularExpressions.MatchCollection
         'Dim MatchString As Match
         Dim Pattern As String
 
         Pattern = "%{[^}]*}"  ' Any number of substrings that start with "%{" and end with the first encountered "}".
-        Matches = Regex.Matches(OutString, Pattern)
+        Matches = Text.RegularExpressions.Regex.Matches(OutString, Pattern)
         If Not Matches.Count = 0 Then
             If ErrorLogger IsNot Nothing Then ErrorLogger.AddMessage($"Some properties could not be resolved in '{OutString}'")
             Return Nothing
