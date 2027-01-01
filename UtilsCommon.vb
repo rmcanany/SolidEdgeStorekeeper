@@ -512,6 +512,62 @@ Partial Public Class UtilsCommon
     End Function
 
 
+    Shared Sub TruncateDirectoryLabel(L As Label, Dirname As String)
+        If String.IsNullOrEmpty(Dirname) Then
+            ' The following line removes user prompts, too.  Skipping for now.
+            ' If all prompts started with "Please", we could check for that.
+            'L.Text = ""
+
+            Exit Sub
+        End If
+        L.Text = TruncateDirectoryName(Dirname, L.Font, L.Width - 4)
+    End Sub
+
+    Shared Function TruncateDirectoryName(
+        Dirname As String,
+        Font As Font,
+        MaxWidth As Integer
+        ) As String
+        ' C:\data\CAD\scripts\SolidEdgeStorekeeper\bin\Debug\net8.0-windows
+        ' -> C:\data\...\bin\Debug\net8.0-windows
+        ' {"C:", "data", "CAD", "scripts", "SolidEdgeStorekeeper", "bin", "Debug", "net8.0-windows"}
+
+        ' \\Server\Share\CAD\scripts\SolidEdgeStorekeeper\bin\Debug\net8.0-windows
+        ' -> \\Server\Share\...\bin\Debug\net8.0-windows
+        ' {"", "", "Server", "Share, "CAD", "scripts", "SolidEdgeStorekeeper", "bin", "Debug", "net8.0-windows"}
+
+        Dim OutText As String = Dirname
+
+        Dim Width As Integer = TextRenderer.MeasureText(OutText, Font, Size.Empty, TextFormatFlags.NoPrefix).Width
+
+        If Width <= MaxWidth Then
+            Return OutText
+        End If
+
+        Dim CandidateList As List(Of String) = OutText.Split("\"c).ToList
+
+        Dim EllipsisIdx As Integer
+        If OutText.StartsWith("\\") Then
+            EllipsisIdx = 4
+        Else
+            EllipsisIdx = 2
+        End If
+
+        If CandidateList.Count <= EllipsisIdx + 1 Then Return OutText
+
+        CandidateList.Insert(EllipsisIdx, "...")
+
+        While Width > MaxWidth
+            If EllipsisIdx + 1 = CandidateList.Count - 1 Then Exit While
+            CandidateList.RemoveAt(EllipsisIdx + 1)
+            OutText = String.Join("\", CandidateList)
+            Width = TextRenderer.MeasureText(OutText, Font, Size.Empty, TextFormatFlags.NoPrefix).Width
+        End While
+
+        Return OutText
+    End Function
+
+
     '###### DIMENSIONS AND VARIABLES ######
 
     Public Function GetDocDimensions(SEDoc As SolidEdgeFramework.SolidEdgeDocument

@@ -103,7 +103,7 @@ Public Class FormPropertyCacheDirectories
             Dim TextColor = If(IsSelected, e.CellStyle.SelectionForeColor, e.CellStyle.ForeColor)
 
             Dim MaxWidth = e.CellBounds.Width - 4
-            Dim DisplayText = Form_Main.TruncateDirectoryName(CStr(e.Value), e.CellStyle.Font, MaxWidth)
+            Dim DisplayText = UtilsCommon.TruncateDirectoryName(CStr(e.Value), e.CellStyle.Font, MaxWidth)
 
             TextRenderer.DrawText(e.Graphics, DisplayText, e.CellStyle.Font, e.CellBounds, TextColor, Flags)
         End If

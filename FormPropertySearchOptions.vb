@@ -31,7 +31,7 @@
         Set(value As String)
             _AssemblyTemplate = value
             If Me.IsHandleCreated Then
-                Form_Main.TruncateDirectoryLabel(LabelAssemblyTemplate, value)
+                UtilsCommon.TruncateDirectoryLabel(LabelAssemblyTemplate, value)
             End If
         End Set
     End Property
@@ -44,7 +44,7 @@
         Set(value As String)
             _PartTemplate = value
             If Me.IsHandleCreated Then
-                Form_Main.TruncateDirectoryLabel(LabelPartTemplate, value)
+                UtilsCommon.TruncateDirectoryLabel(LabelPartTemplate, value)
             End If
         End Set
     End Property
@@ -57,7 +57,7 @@
         Set(value As String)
             _SheetmetalTemplate = value
             If Me.IsHandleCreated Then
-                Form_Main.TruncateDirectoryLabel(LabelSheetmetalTemplate, value)
+                UtilsCommon.TruncateDirectoryLabel(LabelSheetmetalTemplate, value)
             End If
         End Set
     End Property
@@ -443,15 +443,15 @@
     End Sub
 
     Private Sub LabelAssemblyTemplate_SizeChanged(sender As Object, e As EventArgs) Handles LabelAssemblyTemplate.SizeChanged
-        Form_Main.TruncateDirectoryLabel(LabelAssemblyTemplate, Me.AssemblyTemplate)
+        UtilsCommon.TruncateDirectoryLabel(LabelAssemblyTemplate, Me.AssemblyTemplate)
     End Sub
 
     Private Sub LabelPartTemplate_SizeChanged(sender As Object, e As EventArgs) Handles LabelPartTemplate.SizeChanged
-        Form_Main.TruncateDirectoryLabel(LabelPartTemplate, Me.PartTemplate)
+        UtilsCommon.TruncateDirectoryLabel(LabelPartTemplate, Me.PartTemplate)
     End Sub
 
     Private Sub LabelSheetmetalTemplate_SizeChanged(sender As Object, e As EventArgs) Handles LabelSheetmetalTemplate.SizeChanged
-        Form_Main.TruncateDirectoryLabel(LabelSheetmetalTemplate, Me.SheetmetalTemplate)
+        UtilsCommon.TruncateDirectoryLabel(LabelSheetmetalTemplate, Me.SheetmetalTemplate)
     End Sub
 
 
